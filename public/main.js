@@ -135,15 +135,18 @@ function controls(which=touchMode?2:0){
 function settings(){
   if(mode!=='settings')returnTo=mode
   show('settings')
-  const rows=[['Master audio',mix,'muted'],['Music',mix,'music'],['Sound effects',mix,'effects'],['Screen shake',prefs,'shake'],['Auto-fire',prefs,'auto']]
+  const rows=[['Master audio',mix,'muted'],['Music',mix,'music'],['Music volume',mix,'musicVolume'],['Sound effects',mix,'effects'],['Effects volume',mix,'effectsVolume'],['Screen shake',prefs,'shake'],['Auto-fire',prefs,'auto']]
   $('panel').innerHTML=heading('Settings')+closeButton+rows.map(([name,obj,id])=>{
+    if(typeof obj[id]==='number')return '<button class="row">'+name+'<span class="value">'+Math.round(obj[id]*100)+'%</span></button>'
     const checked=id==='muted'?!obj[id]:obj[id]
     return '<button class="row" aria-pressed="'+checked+'">'+name+'<span class="value">'+(checked?'On':'Off')+'</span></button>'
   }).join('')
   $('close').onclick=back
-  document.querySelectorAll('.row').forEach((el,i)=>el.onclick=()=>{
+  document.querySelectorAll('.row').forEach((el,i)=>el.onclick=step=>{
     const [,obj,id]=rows[i]
-    obj[id]=!obj[id]
+    // Volume rows: left/right step by 10%, a click or tap cycles up and wraps to 0.
+    if(typeof obj[id]==='number')obj[id]=typeof step==='number'?Math.min(1,Math.max(0,Math.round(obj[id]*10+step)/10)):obj[id]>=1?0:Math.round(obj[id]*10+1)/10
+    else obj[id]=!obj[id]
     storePrefs();enableAudio();updateAudio()
     const keyboard=navIndex
     settings()
@@ -262,6 +265,8 @@ function navigate(dir){
     const next=shopNeighbor(navIndex,dir,columns,buttons.length,launchColumn)
     if(next===buttons.length-1 && next!==navIndex)launchColumn=navIndex%columns
     select(next)
+  }else if(mode==='settings'&&(dir==='left'||dir==='right')&&buttons[navIndex]?.textContent.includes('volume')){
+    buttons[navIndex].onclick(dir==='left'?-1:1)
   }else{
     const delta=dir==='up'||dir==='left'?-1:1
     select(navIndex<0?(delta<0?-1:0):navIndex+delta)

@@ -1,5 +1,5 @@
 let ctx,master,noise
-export const mix={muted:false,music:true,effects:true}
+export const mix={muted:false,music:true,effects:true,musicVolume:.5,effectsVolume:1}
 export function enableAudio(){
   if(!window.AudioContext)return
   if(!ctx){
@@ -10,7 +10,7 @@ export function enableAudio(){
     for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1
   }
   if(ctx.state==='suspended')ctx.resume().catch(()=>{})
-  master.gain.value=mix.muted?0:.42
+  master.gain.value=mix.muted?0:.42*mix.effectsVolume
 }
 function tone(type,f,end,duration,volume,delay=0){
   const start=ctx.currentTime+delay, gain=ctx.createGain()
@@ -60,7 +60,8 @@ export function sound(event){
 let track
 export function music(on){
   if(!ctx)return
-  if(!track){track=new Audio('audio/music.m4a');track.loop=true;track.volume=.42}
+  if(!track){track=new Audio('audio/music.m4a');track.loop=true}
+  track.volume=.42*mix.musicVolume
   if(on&&!mix.muted&&mix.music){if(track.paused)track.play().catch(()=>{})}
   else if(!track.paused)track.pause()
 }
