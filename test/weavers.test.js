@@ -140,3 +140,34 @@ test('a Needle locks once, gives one second of warning and dashes past a dodging
   assert.equal(g.enemies.length,0)
   assert.equal(g.orbs.length,0)
 })
+
+test('a close Needle pass stops for one warning and blasts farther and harder than a Weaver',()=>{
+  for(const action of ['stay','edge','escape','shoot','shield']){
+    const sounds=[]
+    const g=new Game(event=>sounds.push(event))
+    g.nextWave=g.nextTurret=g.nextGate=Infinity
+    // The pilot has moved 80 pixels off the locked line, clear of the ship itself.
+    const e={type:'needle',age:2,hp:2,r:24,x:g.p.x+120,y:g.p.y-80,lock:{angle:Math.PI,launch:1}}
+    g.enemies=[e]
+    for(let i=0;i<16 && !e.fuse;i++)g.tick()
+    assert.equal(e.fuse,fuseFrames)
+    assert.deepEqual(sounds,['dash','fuse'])
+    const {x,y}=e
+    if(action==='edge' || action==='escape'){
+      g.p.x=x
+      g.p.y=y+(action==='edge'?125:126)
+    }
+    if(action==='shoot')g.hurtEnemy(e,2)
+    if(action==='shield')g.p.shield=fuseFrames
+    for(let i=1;i<fuseFrames;i++)g.tick()
+    assert.equal(e.x,x)
+    assert.equal(e.y,y)
+    assert.equal(g.p.hp,50)
+    g.tick()
+    assert.equal(g.p.hp,action==='stay'||action==='edge'?30:50)
+    assert.equal(g.enemies.length,0)
+    assert.equal(g.kills,action==='shoot'?1:0)
+    assert.equal(g.drops.length,g.kills)
+    assert.equal(sounds.filter(event=>event==='explosion').length,1)
+  }
+})

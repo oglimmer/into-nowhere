@@ -22,7 +22,11 @@ export const goods = [
 ]
 const maxHull=50
 const baseFireFrames=16
-export const blastRadius=105, fuseFrames=27
+export const fuseFrames=27
+export const blasts={
+  weaver:{trigger:72,radius:105,damage:15},
+  needle:{trigger:88,radius:125,damage:20}
+}
 const checkpoints = [45,90,132,174,216,264,306,348,384,420]
 const clamp=(x,min,max)=>Math.max(min,Math.min(x,max))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -458,38 +462,50 @@ export class Game {
       const angle=Math.atan2(y,x)
       e.lock={x:this.p.x,y:this.p.y,angle,launch:this.frame+60}
       this.sound('lock')
-      if(!this.stage && this.wave===3)this.message('Needle locked   /   Dodge the line',2.2)
+      if(!this.stage && this.wave===3)this.message('Needle locked   /   Dodge wide to avoid the blast',2.2)
     }
     if(this.frame>=e.lock.launch){
       if(this.frame===e.lock.launch)this.sound('dash')
       e.x+=Math.cos(e.lock.angle)*480*step
       e.y+=Math.sin(e.lock.angle)*480*step
+      if(dist(e,this.p)<=blasts.needle.trigger)this.arm(e)
     }
+  }
+  arm(e){
+    e.fuse=fuseFrames
+    this.sound('fuse')
+  }
+  detonate(e){
+    const {damage,radius}=blasts[e.type]
+    this.burst(e,'#f660ff',60)
+    this.burst(e,'#fff6bc',24)
+    this.sound('explosion')
+    if(dist(e,this.p)<=radius)this.damage(damage)
   }
   pursue(e){
     const distance=dist(e,this.p)
-    if(!e.fuse && distance>72){
+    if(distance>blasts.weaver.trigger){
       const move=215*step/distance
       e.x+=(this.p.x-e.x)*move
       e.y+=(this.p.y-e.y)*move
-    }else if(!e.fuse){
-      e.fuse=fuseFrames
-      this.sound('fuse')
-    }else if(--e.fuse===0){
-      this.burst(e,'#f660ff',60)
-      this.burst(e,'#fff6bc',24)
-      this.sound('explosion')
-      if(distance<=blastRadius)this.damage(15)
-      return false
-    }
-    return true
+    }else this.arm(e)
   }
   foes(dx,dy){
     this.enemies=this.enemies.filter(e=>{
       e.age+=step
-      if(e.pursuing)return this.pursue(e)
+      // Armed ships stay still and targetable until the warning circle fills.
+      if(e.fuse){
+        if(--e.fuse>0)return true
+        this.detonate(e)
+        return false
+      }
+      if(e.pursuing){
+        this.pursue(e)
+        return true
+      }
       if(e.type==='needle' && e.age>=1){
         this.needle(e)
+        if(e.fuse)return true
         if(e.x>1340 || e.y < -60 || e.y>780)return false
       }else if(e.type==='turret'){
         e.x-=dx;e.y-=dy

@@ -530,7 +530,11 @@ const goods = [
 ]
 const maxHull=50
 const baseFireFrames=16
-const blastRadius=105, fuseFrames=27
+const fuseFrames=27
+const blasts={
+  weaver:{trigger:72,radius:105,damage:15},
+  needle:{trigger:88,radius:125,damage:20}
+}
 const checkpoints = [45,90,132,174,216,264,306,348,384,420]
 const clamp=(x,min,max)=>Math.max(min,Math.min(x,max))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -966,38 +970,50 @@ class Game {
       const angle=Math.atan2(y,x)
       e.lock={x:this.p.x,y:this.p.y,angle,launch:this.frame+60}
       this.sound('lock')
-      if(!this.stage && this.wave===3)this.message('Needle locked   /   Dodge the line',2.2)
+      if(!this.stage && this.wave===3)this.message('Needle locked   /   Dodge wide to avoid the blast',2.2)
     }
     if(this.frame>=e.lock.launch){
       if(this.frame===e.lock.launch)this.sound('dash')
       e.x+=Math.cos(e.lock.angle)*480*step
       e.y+=Math.sin(e.lock.angle)*480*step
+      if(dist(e,this.p)<=blasts.needle.trigger)this.arm(e)
     }
+  }
+  arm(e){
+    e.fuse=fuseFrames
+    this.sound('fuse')
+  }
+  detonate(e){
+    const {damage,radius}=blasts[e.type]
+    this.burst(e,'#f660ff',60)
+    this.burst(e,'#fff6bc',24)
+    this.sound('explosion')
+    if(dist(e,this.p)<=radius)this.damage(damage)
   }
   pursue(e){
     const distance=dist(e,this.p)
-    if(!e.fuse && distance>72){
+    if(distance>blasts.weaver.trigger){
       const move=215*step/distance
       e.x+=(this.p.x-e.x)*move
       e.y+=(this.p.y-e.y)*move
-    }else if(!e.fuse){
-      e.fuse=fuseFrames
-      this.sound('fuse')
-    }else if(--e.fuse===0){
-      this.burst(e,'#f660ff',60)
-      this.burst(e,'#fff6bc',24)
-      this.sound('explosion')
-      if(distance<=blastRadius)this.damage(15)
-      return false
-    }
-    return true
+    }else this.arm(e)
   }
   foes(dx,dy){
     this.enemies=this.enemies.filter(e=>{
       e.age+=step
-      if(e.pursuing)return this.pursue(e)
+      // Armed ships stay still and targetable until the warning circle fills.
+      if(e.fuse){
+        if(--e.fuse>0)return true
+        this.detonate(e)
+        return false
+      }
+      if(e.pursuing){
+        this.pursue(e)
+        return true
+      }
       if(e.type==='needle' && e.age>=1){
         this.needle(e)
+        if(e.fuse)return true
         if(e.x>1340 || e.y < -60 || e.y>780)return false
       }else if(e.type==='turret'){
         e.x-=dx;e.y-=dy
@@ -1586,7 +1602,9 @@ function drawNeedle(c,e,g){
   const angle=lock?lock.angle:e.flow?-e.flow*Math.PI/2:Math.PI
   c.save()
   c.translate(e.x,e.y);c.rotate(angle)
-  if(lock && g.frame<lock.launch){
+  if(e.fuse){
+    glow(c,0,0,56+12*Math.sin(g.time*32),'#ff401edd')
+  }else if(lock && g.frame<lock.launch){
     const remaining=(lock.launch-g.frame)/60
     const target=Math.hypot(e.x-lock.x,e.y-lock.y)
     rect(c,0,-12,1500,24,'#cb3aff27')
@@ -1640,14 +1658,16 @@ function draw(canvas,g,shake){
   drawWarden(c,g)
   for(const link of g.links)drawArc(c,link,t)
   for(const e of g.enemies){
+    if(e.fuse){
+      const {radius}=blasts[e.type]
+      const progress=1-e.fuse/fuseFrames
+      circle(c,e.x,e.y,radius,'#ff27393d')
+      ring(c,e.x,e.y,radius,'#ff5555',3)
+      ring(c,e.x,e.y,radius*progress,'#ffe899',2)
+    }
     if(e.type==='needle'){drawNeedle(c,e,g);continue}
     if(e.type==='weaver'){
-      if(e.fuse){
-        const progress=1-e.fuse/fuseFrames
-        circle(c,e.x,e.y,blastRadius,'#ff27393d')
-        ring(c,e.x,e.y,blastRadius,'#ff5555',3)
-        ring(c,e.x,e.y,blastRadius*progress,'#ffe899',2)
-      }else if(e.pursuing){
+      if(e.pursuing && !e.fuse){
         const angle=Math.atan2(g.p.y-e.y,g.p.x-e.x)
         for(let i=1;i<=5;i++)glow(c,e.x-i*10*Math.cos(angle),e.y-i*10*Math.sin(angle),32-i*3,'#ff47227a')
       }

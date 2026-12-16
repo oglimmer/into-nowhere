@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Game, goods, route, crashFrames, rebuildFrames, shieldFrames} from '../public/game.js'
+import {Game, goods, route, crashFrames, rebuildFrames, shieldFrames, blasts} from '../public/game.js'
 
 test('horizontal movement turns the ship before firing, ignoring small corrections and vertical travel',()=>{
   const g=new Game()
@@ -420,15 +420,20 @@ function pilot(g){
     }
     const hazards=g.orbs.map(o=>({...o,w:40,h:30}))
     for(const enemy of g.enemies){
-      let vx=-g.velocity.x,vy=-g.velocity.y
-      if(enemy.lock){
+      let vx=-g.velocity.x,vy=-g.velocity.y,size=enemy.r+32
+      if(enemy.fuse){
+        vx=vy=0
+        size=blasts[enemy.type].radius+10
+      }else if(enemy.pursuing){
+        size=blasts.weaver.radius+10
+      }else if(enemy.lock){
+        size=blasts.needle.trigger+10
         vx=480*Math.cos(enemy.lock.angle)
         vy=480*Math.sin(enemy.lock.angle)
       }else if(enemy.velocity){
         vx=vertical?0:-enemy.velocity
         vy=-vertical*enemy.velocity*.78
       }
-      const size=enemy.pursuing?115:enemy.r+32
       hazards.push({x:enemy.x,y:enemy.y,vx,vy,w:size,h:size})
     }
     for(const r of [...g.blocks,...g.links]){

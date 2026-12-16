@@ -1,4 +1,4 @@
-import {route,crashFrames,rebuildFrames,shieldFrames,blastRadius,fuseFrames} from './game.js'
+import {route,crashFrames,rebuildFrames,shieldFrames,blasts,fuseFrames} from './game.js'
 
 const tau=Math.PI*2
 const art={}
@@ -355,7 +355,9 @@ function drawNeedle(c,e,g){
   const angle=lock?lock.angle:e.flow?-e.flow*Math.PI/2:Math.PI
   c.save()
   c.translate(e.x,e.y);c.rotate(angle)
-  if(lock && g.frame<lock.launch){
+  if(e.fuse){
+    glow(c,0,0,56+12*Math.sin(g.time*32),'#ff401edd')
+  }else if(lock && g.frame<lock.launch){
     const remaining=(lock.launch-g.frame)/60
     const target=Math.hypot(e.x-lock.x,e.y-lock.y)
     rect(c,0,-12,1500,24,'#cb3aff27')
@@ -409,14 +411,16 @@ export function draw(canvas,g,shake){
   drawWarden(c,g)
   for(const link of g.links)drawArc(c,link,t)
   for(const e of g.enemies){
+    if(e.fuse){
+      const {radius}=blasts[e.type]
+      const progress=1-e.fuse/fuseFrames
+      circle(c,e.x,e.y,radius,'#ff27393d')
+      ring(c,e.x,e.y,radius,'#ff5555',3)
+      ring(c,e.x,e.y,radius*progress,'#ffe899',2)
+    }
     if(e.type==='needle'){drawNeedle(c,e,g);continue}
     if(e.type==='weaver'){
-      if(e.fuse){
-        const progress=1-e.fuse/fuseFrames
-        circle(c,e.x,e.y,blastRadius,'#ff27393d')
-        ring(c,e.x,e.y,blastRadius,'#ff5555',3)
-        ring(c,e.x,e.y,blastRadius*progress,'#ffe899',2)
-      }else if(e.pursuing){
+      if(e.pursuing && !e.fuse){
         const angle=Math.atan2(g.p.y-e.y,g.p.x-e.x)
         for(let i=1;i<=5;i++)glow(c,e.x-i*10*Math.cos(angle),e.y-i*10*Math.sin(angle),32-i*3,'#ff47227a')
       }

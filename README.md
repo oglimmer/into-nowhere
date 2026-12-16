@@ -35,13 +35,13 @@ The Warden appears at 7:00. Destroy both gold relays and hit the eye. The Warden
 
 ## The ivory fleet
 
-The first Needle appears about ten seconds into the outer hull. When it stops, a dashed violet line marks its charge. You have one second to move across the line or shoot the ship. Once locked, it cannot turn.
+The first Needle appears about ten seconds into the outer hull. When it stops, a dashed violet line marks its charge. You have one second to dodge clear or shoot it down. Once locked, it cannot turn. If it comes within 88 pixels during its dash, it stops and arms a blast. You have 0.45 seconds to shoot it down or escape the 125-pixel red circle. The explosion costs 20 hull points (40% integrity).
 
 At 0:21, a pair of Weavers enters with a moving electric arc between them. Fly around either end or hit one ship with three standard shots. The arc absorbs shots aimed at its middle and drains integrity on contact. Breaking it clears nearby enemy fire and leaves a coin at the destroyed ship.
 
 At 0:47, the Weavers switch to two separate arcs running to the walls. Follow the moving gap or destroy either Weaver. Watch for both formations in the vertical shafts, where the gaps move left and right.
 
-In both formations, the surviving Weaver breaks free and chases you. When it stops, you have 0.45 seconds to get outside the red circle or shoot it down. The blast costs 15 hull points (30% integrity). A Weaver that self-destructs drops no coin.
+In both formations, the surviving Weaver breaks free and chases you. When it stops, you have 0.45 seconds to get outside the 105-pixel red circle or shoot it down. The blast costs 15 hull points (30% integrity). Ships that self-destruct drop no coin.
 
 ## Development
 
