@@ -1,0 +1,49 @@
+# Into Nowhere
+
+Open **Into Nowhere.html** in a modern browser for offline play. The game includes the art, fonts and sound engine. No account, API key or package installation is needed.
+
+## Flight controls
+
+| Action | Keyboard | Standard controller | Touch |
+| --- | --- | --- | --- |
+| Move and turn | WASD or arrows | Left stick or D-pad | Drag the left stick |
+| Fire | Hold Space or Z | Hold A or RT | Hold crosshair |
+| Turn in place | X or Shift | X or LB | Double arrow |
+| Drop bomb after purchase | B or C | B or RB | Bomb button |
+| Pause and resume | Escape or P | Start | Pause button |
+| Navigate menus | Arrows and Enter | Stick or D-pad and A | Tap |
+
+Fly 10 pixels in the opposite direction to turn automatically. Small corrections and vertical movement preserve your aim. Shots travel one quarter of the playfield width (320 pixels). Long Shot doubles forward range to 640 pixels.
+
+Switch on auto-fire in Settings for one-handed play. Landscape gives the largest playfield on a phone. Click or tap the page to unlock sound if the browser blocks audio during controller play.
+
+## Level 01
+
+Eight minutes of flight take you through the outer hull, up the riser, right through the foundry, down the shaft and right into the inner sanctum. Supply docks scroll into view at 1:30, 3:36 and 5:48. Fly into the glowing center of a ring marked SHOP to stop the clock and trade. You can also fly past. Each dock closes after one visit, even if you retry the checkpoint.
+
+Every kill drops one coin. Fly over it before it scrolls away. Coins start moving toward you only within 5 pixels of pickup contact. Buy the Coin Magnet for 5 coins to extend that reach to 50 pixels. Every ten coins collected restore up to eight integrity points without spending them.
+
+Both ends of each straight corridor are open. Only the top and bottom walls remain during horizontal flight, and only the left and right walls remain during vertical flight. The ship stays on screen at open edges without taking damage. Cyan chevrons mark the next exit as the camera rounds each bend. You can steer and shoot throughout the turn.
+
+You start with three lives, including your current ship. Walls cost 6 integrity on impact, enemies and gates cost 7, and each hostile shot costs 12. Continued contact drains 20 integrity per second until you break away. Ordinary hits give no protection.
+
+At zero integrity the ship breaks apart. The mission clock pauses while your next ship materializes nearby with full integrity, your coins and upgrades, and a three-second shield. The outer ring shows how much shield time remains. After the third crash, retry from the latest checkpoint with three lives and the loadout saved there. Checkpoints last for the current run. Settings and high score persist when the browser permits local storage.
+
+The Warden appears at 7:00. Destroy both gold relays and hit the eye. The Warden switches sides twice. Watch for the marked lane in phase three. Break the final core and survive the collapse until 8:00.
+
+## The ivory fleet
+
+The first Needle appears about ten seconds into the outer hull. When it stops, a dashed violet line marks its charge. You have one second to move across the line or shoot the ship. Once locked, it cannot turn.
+
+At 0:21, a pair of Weavers enters with a moving electric arc between them. Fly around either end or hit one ship with three standard shots. The arc absorbs shots aimed at its middle and drains integrity on contact. Breaking it clears nearby enemy fire and leaves a coin at the destroyed ship.
+
+At 0:47, the Weavers switch to two separate arcs running to the walls. Follow the moving gap or destroy the Weaver on the side you want to open. Watch for both formations in the vertical shafts, where the gaps move left and right.
+
+## Development
+
+With Node.js 22 or later, run `npm start` and open [the local game](http://127.0.0.1:8080). The server exposes files only in `public/`. To test from a phone on a trusted LAN, run `HOST=0.0.0.0 npm start` and open the computer's LAN address on port 8080.
+
+- `npm test` runs the simulation tests, including a complete automated flight.
+- `npm run build` regenerates the standalone HTML from the source files.
+- `public/game.js` owns combat and timing. Rendering, controls and audio live in `render.js`, `main.js` and `audio.js`.
+- [Art prompts](ART.md) document the original illustrations. Font licenses are included in `public/fonts/`.

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#03070c">
+<title>Into Nowhere</title>
+<link rel="icon" href="art/mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="art/cover.webp">
+</head>
+<body>
+<main id="app">
+  <div id="cover"></div>
+  <canvas id="dust" aria-hidden="true"></canvas>
+  <div id="arena" hidden>
+    <canvas id="world" width="1280" height="720" aria-label="Into Nowhere flight deck"></canvas>
+    <div id="hud">
+      <div id="vitals">
+        <div id="health"><div>Integrity <b id="hp"></b></div><div class="track"><div id="bar"></div></div></div>
+        <div id="ships" title="Lives remaining"><svg viewBox="0 0 36 24" fill="currentColor" aria-hidden="true"><path d="M1 0 14 2 22 8 35 12 22 16 14 22 1 24 9 16 3 16 3 8 9 8Z"/><path d="M13 10h10l5 2-5 2H13Z" fill="#14324a"/></svg>×<b id="lives"></b></div>
+      </div>
+      <div id="course"><span id="sector"></span><span id="headingArrow">→</span><b id="clock"></b></div>
+      <div id="stats"><span class="gold"><i></i><b id="coins"></b></span><b id="score"></b></div>
+    </div>
+    <div id="notice"></div>
+    <div id="hint"></div>
+    <div id="bossHud" hidden><div id="orders"></div><div class="track"><div id="bossBar"></div></div></div>
+    <div id="equipment"></div>
+  </div>
+  <div id="home">
+    <h1><img src="art/title.svg" alt="Into Nowhere"></h1>
+    <nav>
+      <button class="menu primary" id="start"><span data-icon="play"></span>Start game</button>
+      <button class="menu" id="controls"><span data-icon="pad"></span>Controls</button>
+      <button class="menu" id="settings"><span data-icon="gear"></span>Settings</button>
+    </nav>
+  </div>
+  <div id="record"><span data-icon="cup"></span>High score <b id="best"></b></div>
+  <div id="tools">
+    <button id="audio" aria-label="Mute audio"></button>
+    <button id="screen" aria-label="Enter fullscreen" data-icon="expand"></button>
+    <button id="pause" aria-label="Pause game" data-icon="pause" hidden></button>
+  </div>
+  <div id="touch" hidden>
+    <div id="stick"><div></div></div>
+    <button id="flip" aria-label="Turn ship" data-icon="flip"></button>
+    <button id="fire" aria-label="Fire" data-icon="fire"></button>
+    <button id="bomb" aria-label="Drop bomb" data-icon="bomb" hidden></button>
+  </div>
+  <div id="overlay" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></section></div>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 790 212">
+ <defs>
+  <linearGradient id="metal" x2="0" y2="1">
+   <stop stop-color="#fff"/><stop offset=".56" stop-color="#eff2f1"/><stop offset="1" stop-color="#b1bcc6"/>
+  </linearGradient>
+  <filter id="grain" x="0%" y="0%" width="100%" height="100%">
+   <feTurbulence type="fractalNoise" baseFrequency=".39 .67" numOctaves="3" seed="42"/>
+   <feColorMatrix type="saturate" values="0"/>
+   <feComponentTransfer><feFuncR type="linear" slope="2" intercept="-.26"/><feFuncG type="linear" slope="2" intercept="-.26"/><feFuncB type="linear" slope="2" intercept="-.26"/></feComponentTransfer>
+   <feComposite in2="SourceGraphic" operator="in"/>
+   <feBlend in2="SourceGraphic" mode="multiply"/>
+  </filter>
+  <path id="n" d="M0 100V0H30L68 52V0H98V100H69L30 48V100Z"/>
+  <path id="o" fill-rule="evenodd" d="M0 18 18 0H99V82L81 100H0ZM32 30V74H62L67 69V26H36Z"/>
+  <path id="e" d="M0 0H90L84 25H31V38H80V61H31V75H89L83 100H0Z"/>
+ </defs>
+ <g transform="translate(46 1) skewX(-12)" filter="url(#grain)">
+  <g fill="url(#metal)">
+   <path d="M0 0H34V100H0Z"/>
+   <use href="#n" x="42"/>
+   <path d="M147 0H242V27H211V100H178V27H147Z"/>
+   <use href="#o" x="248"/>
+  </g>
+  <path fill="#ff362c" d="M383 0H410L378 100H351ZM421 0H448L416 100H389ZM459 0H486L454 100H427Z"/>
+  <g transform="translate(0 110)" fill="url(#metal)">
+   <use href="#n"/>
+   <use href="#o" x="106"/>
+   <path d="M211 0H244L251 57 269 0H297L305 57 322 0H354L320 100H286L278 50 262 100H226Z"/>
+   <path d="M360 0H392V36H425V0H457V100H425V63H392V100H360Z"/>
+   <use href="#e" x="465"/>
+   <path fill-rule="evenodd" d="M563 100V0H658V52L642 66 665 100H628L608 68H595V100ZM595 25V45H621L627 40V25Z"/>
+   <use href="#e" x="670"/>
+  </g>
+ </g>
+</svg>
