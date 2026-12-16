@@ -31,7 +31,15 @@ You start with three lives, including your current ship. A full hull has 50 poin
 
 At zero integrity the ship breaks apart. The mission clock pauses while your next ship materializes nearby with full integrity, your coins and upgrades, and a three-second shield. The outer ring shows how much shield time remains. After the third crash, retry from the latest checkpoint with three lives and the loadout saved there. Checkpoints last for the current run. Settings and high score persist when the browser permits local storage.
 
-The Warden appears at 7:00. Destroy both gold relays and hit the eye. The Warden switches sides twice. Watch for the marked lane in phase three. Break the final core and survive the collapse until 8:00.
+## The Warden
+
+At 7:00, destroy both gold relays and shoot the exposed eye. The Warden switches sides twice and gets faster each time. Stay close enough to land shots as it retreats.
+
+- **Phase 1** — The Warden alternates between aiming ahead of your flight path and firing a wider spread at your position. Change direction after the targeting ring appears.
+- **Phase 2** — Face left. Move sideways out of the marked column before it fires. Breaking the second relay sends a Weaver after you from behind. Turn to shoot it or dodge its blast.
+- **Phase 3** — Face right. The Weaver arrives after the first relay. Dodge diagonally to clear both arms of the cross. You have one second before the beams fire.
+
+Between phases and after the final core breaks, fly through the shifting gaps or shoot through the amber debris. Dodge the red shots that follow each wave. Survive until 8:00 to escape.
 
 ## The ivory fleet
 

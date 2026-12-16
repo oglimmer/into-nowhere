@@ -2,7 +2,7 @@
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
 const read=path=>readFileSync('public/'+path,'utf8')
 const uri=path=>{
-  const mime={woff2:'font/woff2',svg:'image/svg+xml',webp:'image/webp'}[path.split('.').pop()]
+  const mime={woff2:'font/woff2',svg:'image/svg+xml',webp:'image/webp',m4a:'audio/mp4'}[path.split('.').pop()]
   return 'data:'+mime+';base64,'+readFileSync('public/'+path).toString('base64')
 }
 const css=read('style.css').replace(/url\(([^)]+)\)/g,(_,path)=>'url('+uri(path)+')')
@@ -12,6 +12,7 @@ const images=Object.fromEntries(readdirSync('public/art').filter(n=>n.endsWith('
 const code=['game','audio','render','navigation','main'].map(name=>read(name+'.js')
   .replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
   .replace("'art/'+name+'.webp'",'('+JSON.stringify(images)+')[name]')
+  .replace("'audio/music.m4a'",()=>JSON.stringify(uri('audio/music.m4a')))
 const html=read('index.html').replace(/<link rel="preload".*\n/,'')
   .replace('</head>',()=>'<script type="text/plain" id="font-licenses">'+licenses+'</script></head>')
   .replace('art/title.svg',uri('art/title.svg')).replace('art/mark.svg',uri('art/mark.svg'))

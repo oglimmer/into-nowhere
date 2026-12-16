@@ -194,7 +194,7 @@ export class Game {
         if(this.blocks.some(rect=>intersects(point,rect,70,50)))continue
         if(this.links.some(link=>intersects(point,link,70,50)))continue
         if(b?.life && (dist(point,b)<215 || b.locks.some(n=>n.hp>0 && dist(n,point)<90)))continue
-        if(b?.beam && Math.abs(y-b.beam.y)<55)continue
+        if(b?.beam && (Math.abs(x-b.beam.x)<70 || b.beam.cross && Math.abs(y-b.beam.y)<55))continue
         const danger=this.enemies.some(e=>dist(point,e)<e.r+90) || this.orbs.some(o=>dist(point,o)<70)
         const score=dist(this.p,point)+(danger?1500:0)
         if(score<cost){best=point;cost=score}
@@ -447,8 +447,8 @@ export class Game {
       return true
     })
   }
-  volley(e,speed,count,spread){
-    const a=Math.atan2(this.p.y-e.y,this.p.x-e.x)
+  volley(e,speed,count,spread,target=this.p){
+    const a=Math.atan2(target.y-e.y,target.x-e.x)
     for(let i=0;i<count;i++){
       const angle=a+(i-(count-1)/2)*spread
       this.orbs.push({x:e.x,y:e.y,vx:speed*Math.cos(angle),vy:speed*Math.sin(angle)})
@@ -561,8 +561,9 @@ export class Game {
       const target=this.enemies.find(e=>e.hp>0 && hit(e,q,e.r+7,e.r*.68+5))
       const wall=this.blocks.some(r=>intersects(q,r,5,4)) ||
         this.links.some(link=>!link.nodes.includes(target) && intersects(q,link,5,4))
+      const shard=this.boss?.life===0 && this.orbs.find(o=>o.debris && hit(o,q,25,27))
       if(q.bomb){
-        if(target||wall||(b<720 && q.y>=b-8)||q.life<=0||this.bossHit(q)){
+        if(target||wall||shard||(b<720 && q.y>=b-8)||q.life<=0||this.bossHit(q)){
           this.burst(q,'#ffc549',42)
           this.enemies.forEach(e=>{if(dist(q,e)<140)this.hurtEnemy(e,5)})
           this.orbs=this.orbs.filter(o=>dist(o,q)>140)
@@ -572,6 +573,12 @@ export class Game {
       }else{
         if(wall){this.burst(q,'#56eaff',3);return false}
         if(target){this.hurtEnemy(target,q.power);return false}
+        if(shard){
+          this.burst(shard,'#ffb041',12)
+          this.orbs=this.orbs.filter(o=>o!==shard)
+          this.sound('explosion')
+          return false
+        }
         if(this.bossHit(q))return false
       }
       return q.life>0&&q.x>0&&q.x<1280&&q.y>0&&q.y<720
@@ -582,53 +589,86 @@ export class Game {
     }
     this.orbs=this.orbs.filter(o=>{
       o.x+=o.vx*step;o.y+=o.vy*step
-      if(hit(o,this.p,25,14)){this.damage(12);return false}
+      if(o.debris?hit(o,this.p,36,25):hit(o,this.p,25,14)){this.damage(12);return false}
       return o.x>0&&o.x<1280&&o.y>5&&o.y<715&&!this.blocks.some(r=>intersects(o,r,5,5))
     })
   }
   startPhase(phase){
     const side=phase===1?-1:1
-    this.boss={phase,side,x:640+side*398,y:360,life:28,delay:2,age:0,
-      locks:[-1,1].map(n=>({x:640+side*235,y:360+n*145,hp:5,n}))}
     this.p.x=640-side*260; this.p.y=360
     this.p.reverseDistance=0
+    this.boss={phase,side,x:640+side*398,y:360,life:28,age:0,
+      delay:60,volleys:0,vx:0,vy:0,lastX:this.p.x,lastY:this.p.y,nextBeam:this.frame+96,
+      locks:[-1,1].map(n=>({x:640+side*235,y:360+n*145,hp:5,n}))}
     this.orbs=[]; this.shots=[]
-    this.message(phase?'Warden shifted   /   Face '+(side===1?'right   →':'left   ←'):'The Warden   /   Destroy both relays',3)
+    this.message(['The Warden   /   Destroy both relays','Face left   ←   Dodge columns sideways','Face right   →   Dodge diagonally'][phase],2.5)
     this.sound('alarm')
+  }
+  wardenFire(b){
+    // Sample actual travel over several frames. Reversing after lock fools the lead.
+    b.vx+=((this.p.x-b.lastX)*60-b.vx)*.15
+    b.vy+=((this.p.y-b.lastY)*60-b.vy)*.15
+    b.lastX=this.p.x;b.lastY=this.p.y
+    if(--b.delay>0)return
+    if(!b.aim){
+      const lead=b.volleys%2===0?.45:0
+      b.aim={x:clamp(this.p.x+b.vx*lead,29,1251),y:clamp(this.p.y+b.vy*lead,76,659)}
+      b.delay=24
+      this.sound('lock')
+    }else{
+      this.volley(b,260+40*b.phase,b.volleys%2===0?3:5,.32,b.aim)
+      b.aim=null
+      b.volleys++
+      b.delay=78-b.phase*12
+    }
+  }
+  wardenBeam(b){
+    if(this.frame>=b.nextBeam){
+      b.beam={x:this.p.x,y:this.p.y,cross:b.phase===2,active:false,fireAt:this.frame+60}
+      b.nextBeam=this.frame+(b.phase===2?210:246)
+      this.sound('fuse')
+    }
+    const beam=b.beam
+    if(!beam)return
+    if(this.frame>=beam.fireAt+24){b.beam=null;return}
+    if(this.frame===beam.fireAt){
+      beam.active=true
+      this.sound('dash')
+    }
+    if(beam.active && (Math.abs(this.p.x-beam.x)<40 || beam.cross && Math.abs(this.p.y-beam.y)<30))this.contact(beam,12)
+  }
+  collapse(b){
+    if(this.frame<b.nextDebris)return
+    // Always give the pilot room to react, even when hugging the entry edge.
+    const side=this.p.x>1000?-1:this.p.x<280?1:b.side
+    const x=640+side*639,vx=-side*(330+30*b.phase)
+    if(b.wave%2===0){
+      const gap=[2,7,4,8][b.wave/2%4]
+      for(let row=0;row<11;row++){
+        if(Math.abs(row-gap)>1)this.orbs.push({x,y:97+row*54,vx,vy:0,debris:true})
+      }
+    }else this.orbs.push({x,y:this.p.y,vx,vy:0})
+    b.wave++
+    b.nextDebris=this.frame+60-b.phase*6
   }
   warden(){
     const b=this.boss
     b.age+=step
     if(b.life<=0){
       if(!b.gone && this.time>=420+18*(b.phase+1)) this.startPhase(b.phase+1)
-      else if(this.time>=b.nextDebris){
-        const x=1279,y=120+Math.random()*460
-        this.orbs.push({x:1279,y,vx:-315,vy:Math.random()*100-50,debris:true})
-        this.burst({x,y},'#fb6b37',10)
-        b.nextDebris=this.time+.33
-      }
+      else this.collapse(b)
       return
     }
-    b.y=360+Math.sin(b.age*.95)*79
+    b.x=640+b.side*(346+52*Math.cos(b.age*(1.4+b.phase*.35)))
+    b.y=360+Math.sin(b.age*(1.15+b.phase*.23))*93
     for(const node of b.locks){
-      node.y=b.y+node.n*(142+Math.sin(b.age*2)*23)
+      node.x=b.x-b.side*(168+node.n*21*Math.sin(b.age*2))
+      node.y=b.y+node.n*(142+Math.sin(b.age*2.4)*23)
       if(node.hp>0 && dist(node,this.p)<44) this.contact(node,7)
     }
     if(dist(this.p,b)<153) this.contact(b,7)
-    if((b.delay-=step)<=0){
-      this.volley(b,180+b.phase*15,b.phase===1?7:5,.34)
-      b.delay=2.25-b.phase*.22
-    }
-    // The final eye marks one lane, then sweeps it with a short plasma pulse.
-    if(b.phase===2){
-      const cycle=b.age%5
-      if(cycle>3 && !b.beam) b.beam={y:this.p.y,active:false}
-      if(cycle<=3) b.beam=null
-      if(cycle>4.55){
-        b.beam.active=true
-        if(Math.abs(this.p.y-b.beam.y)<25)this.contact(b.beam,12)
-      }
-    }
+    this.wardenFire(b)
+    if(b.phase>0)this.wardenBeam(b)
   }
   bossHit(q){
     const b=this.boss
@@ -637,7 +677,15 @@ export class Game {
       if(node.hp>0 && dist(node,q)<34){
         node.hp-=q.power
         this.burst(q,'#ffcb78',5)
-        if(node.hp<=0)this.drop(node,500)
+        if(node.hp<=0){
+          this.drop(node,500)
+          const shielded=b.locks.some(n=>n.hp>0)
+          if((b.phase===1 && !shielded) || (b.phase===2 && shielded)){
+            const x=640-b.side*610
+            this.enemies.push({type:'weaver',hp:3,r:28,age:0,pursuing:true,x,y:360})
+            this.message('Weaver inbound   /   Shoot or evade',1.8)
+          }
+        }
         return true
       }
     }
@@ -655,9 +703,12 @@ export class Game {
       this.orbs=[]
       this.burst(b,'#ff7b32',115)
       b.gone=b.phase===2
-      b.nextDebris=this.time+1
-      if(b.gone){this.drop(b,5000);this.message('Core destroyed   /   Escape the collapse',4)}
-      else {this.sound('explosion');this.message('Shield broken   /   Evade debris')}
+      b.aim=b.beam=null
+      this.enemies=[]
+      b.wave=0
+      b.nextDebris=this.frame+60
+      if(b.gone){this.drop(b,5000);this.message('Escape   /   Shoot debris and dodge red fire',4)}
+      else {this.sound('explosion');this.message('Shoot debris   /   Dodge red fire')}
     }
     return true
   }

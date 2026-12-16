@@ -215,19 +215,32 @@ function drawDock(c,dock,time){
   c.fillText('SHOP',0,-82)
   c.restore()
 }
+function plasmaLane(c,length,beam,frame){
+  const charge=1-Math.max(0,beam.fireAt-frame)/60
+  rect(c,0,-18,length,36,beam.active?'#ff3206e8':'#ff264740')
+  for(const sign of [-1,1]){
+    rect(c,0,sign*18-1,length,2,'#ff553b')
+    if(!beam.active){
+      for(let x=0;x<length;x+=64){
+        const y=sign*(19+(1-charge)*19)
+        c.beginPath();c.moveTo(x-7,y+sign*7);c.lineTo(x,y);c.lineTo(x+7,y+sign*7)
+        c.strokeStyle='#ff9473';c.lineWidth=2;c.stroke()
+      }
+    }
+  }
+  if(beam.active)rect(c,0,-8,length,16,'#fff9bf')
+  else{
+    const fill=length*charge/2
+    rect(c,0,-2,fill,4,'#ffb080')
+    rect(c,length-fill,-2,fill,4,'#ffb080')
+  }
+}
 function drawWarden(c,g){
   const b=g.boss
   if(!b||b.life<=0)return
   const locked=b.locks.some(n=>n.hp>0)
   c.save()
   c.globalAlpha=Math.min(1,b.age*2)
-  if(b.beam){
-    const {y,active}=b.beam
-    rect(c,0,y-18,1280,36,active?'#ff3206bf':'#ff264730')
-    for(const dy of [-18,18])rect(c,0,y+dy,1280,2,'#ff553b')
-    if(active)rect(c,0,y-8,1280,16,'#fff9bf')
-    else for(let x=0;x<1280;x+=95) rect(c,x,y,44,2,'#ff8065')
-  }
   sprite(c,'boss',b.x,b.y,336,336,false,Math.sin(b.age)*.085,b.blink>g.time)
   if(locked){
     circle(c,b.x,b.y,170,'#fb273229');ring(c,b.x,b.y,171,'#ff453c99',4)
@@ -243,6 +256,49 @@ function drawWarden(c,g){
     glow(c,b.x,b.y,92,'#ff3d15ef')
     ring(c,b.x,b.y,52+Math.sin(g.time*10)*6,'#ffdb93')
   }
+  if(b.beam){
+    c.save()
+    c.translate(b.beam.x,61);c.rotate(Math.PI/2)
+    plasmaLane(c,613,b.beam,g.frame)
+    c.restore()
+    if(b.beam.cross){
+      c.save();c.translate(0,b.beam.y)
+      plasmaLane(c,1280,b.beam,g.frame)
+      c.restore()
+    }
+  }
+  if(b.aim){
+    const {x,y}=b.aim
+    glow(c,b.x,b.y,80-b.delay*2,'#ff4415ef')
+    circle(c,b.x,b.y,25-b.delay*.85,'#fff2c3')
+    c.setLineDash([12,10])
+    c.beginPath();c.moveTo(b.x,b.y);c.lineTo(x,y)
+    c.strokeStyle='#ff8856';c.lineWidth=2;c.stroke()
+    c.setLineDash([])
+    c.translate(x,y)
+    const r=26+b.delay
+    ring(c,0,0,r,'#ff6a46',2)
+    for(let i=0;i<4;i++){
+      c.rotate(Math.PI/2)
+      rect(c,-2,r-7,4,14,'#fff4c2')
+    }
+  }
+  c.restore()
+}
+function drawShard(c,o,t){
+  c.save()
+  c.translate(o.x,o.y)
+  c.scale(-Math.sign(o.vx),1)
+  glow(c,0,0,35,'#ff6502a8')
+  for(let i=-1;i<=1;i++)rect(c,0,i*9-1,36+10*Math.sin(t*16+i*7+o.y),2,'#ffa33580')
+  c.rotate(t*2.7+o.y)
+  c.beginPath();c.moveTo(-20,-6);c.lineTo(-4,-19);c.lineTo(13,-14)
+  c.lineTo(19,5);c.lineTo(3,19);c.lineTo(-16,11);c.closePath()
+  c.fillStyle='#542623';c.fill()
+  c.strokeStyle='#ffc15b';c.lineWidth=3;c.stroke()
+  c.beginPath();c.moveTo(-20,-6);c.lineTo(2,-3);c.lineTo(13,-14);c.lineTo(3,19);c.closePath()
+  c.fillStyle='#ea592a';c.fill()
+  rect(c,-4,-5,9,10,'#fff3ad')
   c.restore()
 }
 function drawShield(c,x,y,charge,time,scale=1){
@@ -452,6 +508,7 @@ export function draw(canvas,g,shake){
     c.restore()
   }
   for(const o of g.orbs){
+    if(o.debris){drawShard(c,o,t);continue}
     glow(c,o.x,o.y,24,'#ff2020ed')
     circle(c,o.x,o.y,8,'#ff3725');circle(c,o.x,o.y,5,'#ffb235');circle(c,o.x,o.y,3,'white')
   }

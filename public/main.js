@@ -211,7 +211,7 @@ function hud(){
   $('bossHud').hidden=!b||b.gone
   if(b&&!b.gone){
     const count=b.locks.filter(n=>n.hp>0).length
-    setText('orders','Phase '+(b.phase+1)+' / 3   •   '+(!b.life?'Evade debris':count?'Break relays  '+(2-count)+'/2':'Shoot the eye'))
+    setText('orders','Phase '+(b.phase+1)+' / 3   •   '+(!b.life?'Shoot debris or fly through the gap':count?'Break relays  '+(2-count)+'/2':'Shoot the eye'))
     $('bossBar').style.width=(2-b.phase+b.life/28)*100/3+'%'
   }
   $('bomb').style.opacity=g.p.bomb>0?.3:.85

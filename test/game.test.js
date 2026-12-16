@@ -404,9 +404,10 @@ function pilot(g){
   const dock=g.dock
   if(dock && !dock.closed)return {x:move(dock.x-p.x),y:move(dock.y-p.y)}
   if(b && !b.life){
-    // Hold position between phases and move away from incoming debris.
-    const debris=g.orbs.find(o=>o.x>p.x-25 && o.x<p.x+105 && Math.abs(o.y-p.y)<35)
-    if(debris)c.y=p.y<135?1:p.y>580?-1:Math.sign(p.y-debris.y)
+    // Shoot through the amber shards and dodge the red shots between waves.
+    const threat=g.orbs.find(o=>!o.debris && Math.abs(o.x-p.x)<125 && Math.abs(o.y-p.y)<35)
+    if(threat)c.y=threat.y<360?1:-1
+    if(p.face!==b.side)c.x=b.side
     return c
   }
   if(!b){
@@ -456,13 +457,18 @@ function pilot(g){
     }
     return c
   }
-  if(e){
-    c.y=move(e.y-p.y)
+  // Keep the eye in range without turning away each time it advances.
+  let tx=640+b.side*55,ty=e.y
+  const beam=b.beam
+  if(beam && beam.fireAt-g.frame<33){
+    if(Math.abs(tx-beam.x)<65)tx=beam.x-b.side*78
+    if(beam.cross && Math.abs(ty-beam.y)<55)ty=beam.y+(beam.y<360?68:-68)
   }
-  const danger=g.orbs.find(o=>Math.abs(o.x-p.x)<135&&Math.abs(o.y-p.y)<41)
-  if(danger)c.y=p.y<140?1:p.y>588?-1:Math.sign(p.y-danger.y)
-  if(b?.beam&&Math.abs(p.y-b.beam.y)<55)c.y=p.y<360?1:-1
-  c.x=move(b.x-b.side*310-p.x)
+  c.x=move(tx-p.x)
+  if(!c.x && p.face!==b.side && !beam)c.x=b.side
+  c.y=move(ty-p.y)
+  const danger=g.orbs.find(o=>Math.abs(o.x-p.x)<110&&Math.abs(o.y-p.y)<38)
+  if(danger)c.y=p.y<140?1:p.y>588?-1:(p.y>=danger.y?1:-1)
   return c
 }
 
