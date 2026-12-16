@@ -17,8 +17,12 @@ export const goods = [
   ['down','Ventral gun','Add downward fire',7,'down'],
   ['bomb','Bomb bay','Drop explosive charges',9,'bomb'],
   ['range','Long shot','Double forward range',7,'range'],
-  ['magnet','Coin magnet','Pull in nearby coins',5,'magnet']
+  ['magnet','Coin magnet','Pull in nearby coins',5,'magnet'],
+  ['rapid','Rapid fire','Double gun fire rate',7,'rapid']
 ]
+const maxHull=50
+const baseFireFrames=16
+export const blastRadius=105, fuseFrames=27
 const checkpoints = [45,90,132,174,216,264,306,348,384,420]
 const clamp=(x,min,max)=>Math.max(min,Math.min(x,max))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -42,7 +46,7 @@ export class Game {
     this.stage=this.offsetX=this.offsetY=0
     this.lives=3
     this.crash=null
-    this.p={x:248,y:360,face:1,hp:100,shield:0,fire:0,bomb:0,turn:0,reverseDistance:0,bank:0}
+    this.p={x:248,y:360,face:1,hp:maxHull,shield:0,fire:0,bomb:0,turn:0,reverseDistance:0,bank:0}
     this.mods={}
     this.shop=0
     this.dockOrigin=null
@@ -54,6 +58,7 @@ export class Game {
     this.message('01  /  Outer hull   →')
   }
   get time(){return this.frame/60}
+  get integrity(){return Math.round(100*this.p.hp/maxHull)}
   get path(){return route[this.stage]}
   get speed(){return this.stage===5?(this.boss?.gone?240:0):cruiseSpeed(this.stage)}
   // Center the arc on the sector boundary. The mission clock also drives it on retries.
@@ -127,14 +132,15 @@ export class Game {
     else this.message('Checkpoint  /  '+this.path[1]+'  '+this.path[4])
   }
   canBuy([id,,,price]){
-    return this.state==='shop' && this.coins>=price && (id==='repair'?this.p.hp<100:!this.mods[id])
+    return this.state==='shop' && this.coins>=price && (id==='repair'?this.p.hp<maxHull:!this.mods[id])
   }
   buy(index){
     const item=goods[index]
     if(!item||!this.canBuy(item)) return false
     this.coins-=item[3]
-    if(item[0]==='repair') this.p.hp=100
+    if(item[0]==='repair') this.p.hp=maxHull
     else this.mods[item[0]]=true
+    if(item[0]==='rapid')this.p.fire=Math.ceil(this.p.fire/2)
     this.sound('buy')
     return true
   }
@@ -204,7 +210,7 @@ export class Game {
       this.sound('respawn')
     }
     if(crash.age===crashFrames+rebuildFrames){
-      Object.assign(this.p,crash.target,{hp:100,shield:shieldFrames,fire:0,bomb:0,bank:0,turn:0,reverseDistance:0})
+      Object.assign(this.p,crash.target,{hp:maxHull,shield:shieldFrames,fire:0,bomb:0,bank:0,turn:0,reverseDistance:0})
       this.burst(this.p,'#97faff',20)
       this.crash=null
     }
@@ -229,8 +235,8 @@ export class Game {
   }
   collect(){
     this.coins++; this.collected++; this.score+=25; this.sound('coin')
-    if(this.collected%10===0 && this.p.hp>0 && this.p.hp<100){
-      this.p.hp=Math.min(100,this.p.hp+8)
+    if(this.collected%10===0 && this.p.hp>0 && this.p.hp<maxHull){
+      this.p.hp=Math.min(maxHull,this.p.hp+maxHull*.08)
       this.burst(this.p,'#51ffc7',14)
       this.repairUntil=this.time+.8
     }
@@ -265,7 +271,7 @@ export class Game {
     const t=this.time
     if(t===480){
       if(this.boss?.gone){
-        this.state='won'; this.score+=this.p.hp*50; this.sound('won')
+        this.state='won'; this.score+=this.integrity*50; this.sound('won')
       } else this.lose('Reactor overload')
       return
     }
@@ -305,7 +311,8 @@ export class Game {
   }
   player({x=0,y=0,turn,fire,bomb}){
     const p=this.p,m=this.mods
-    p.fire-=step; p.bomb-=step; p.turn=Math.max(0,p.turn-step)
+    if(p.fire>0)p.fire--
+    p.bomb-=step; p.turn=Math.max(0,p.turn-step)
     const {l,r,t,b}=this.limits
     // Moving plating gently guides the ship inward without counting as player input.
     p.x=clamp(p.x,l+29,r-29);p.y=clamp(p.y,t+15,b-15)
@@ -326,7 +333,7 @@ export class Game {
       this.sound('turn')
     }
     if(fire && p.fire<=0){
-      p.fire=.13
+      p.fire=m.rapid?baseFireFrames/2:baseFireFrames
       this.sound('shot')
       const shoot=(a,b,power=1,range=shotRange)=>this.shots.push({x:p.x+30*a,y:p.y+14*b,vx:890*a,vy:890*b,power,life:range/890})
       shoot(p.face,0,m.power?2:1,m.range?shotRange*2:shotRange)
@@ -381,7 +388,7 @@ export class Game {
       if(kind!=='steel'){
         gate.nodes=[-1,1].map(side=>({type:'weaver',hp:3,r:28,age:0,side,flow:vertical}))
         this.enemies.push(...gate.nodes)
-        if(!s && this.gateCount===2)this.message('Shoot either Weaver to break the arc',3.2)
+        if(!s && this.gateCount===2)this.message('Break the arc   /   The survivor hunts you',3.2)
         if(!s && this.gateCount===4)this.message('Each Weaver powers one arc',3)
       }
       this.gates.push(gate)
@@ -459,9 +466,28 @@ export class Game {
       e.y+=Math.sin(e.lock.angle)*480*step
     }
   }
+  pursue(e){
+    const distance=dist(e,this.p)
+    if(!e.fuse && distance>72){
+      const move=215*step/distance
+      e.x+=(this.p.x-e.x)*move
+      e.y+=(this.p.y-e.y)*move
+    }else if(!e.fuse){
+      e.fuse=fuseFrames
+      this.sound('fuse')
+    }else if(--e.fuse===0){
+      this.burst(e,'#f660ff',60)
+      this.burst(e,'#fff6bc',24)
+      this.sound('explosion')
+      if(distance<=blastRadius)this.damage(15)
+      return false
+    }
+    return true
+  }
   foes(dx,dy){
     this.enemies=this.enemies.filter(e=>{
       e.age+=step
+      if(e.pursuing)return this.pursue(e)
       if(e.type==='needle' && e.age>=1){
         this.needle(e)
         if(e.x>1340 || e.y < -60 || e.y>780)return false
@@ -485,7 +511,12 @@ export class Game {
   breakArc(emitter){
     const link=this.links.find(l=>l.nodes.includes(emitter))
     if(!link)return
-    this.links.splice(this.links.indexOf(link),1)
+    // Release the other ship from either formation, including its wall tether.
+    const gate=link.gate
+    this.gates=this.gates.filter(g=>g!==gate)
+    this.links=this.links.filter(l=>l.gate!==gate)
+    const survivor=gate.nodes.find(n=>n!==emitter && n.hp>0)
+    if(survivor)survivor.pursuing=true
     this.orbs=this.orbs.filter(o=>{
       if(!intersects(o,link,80,80))return true
       this.burst(o,'#efc5ff',8)

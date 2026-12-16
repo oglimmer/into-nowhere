@@ -64,7 +64,7 @@ p{color:#c5d2dd;line-height:1.5;margin:1.1em 0}
 .line b{font:600 14px Mono,monospace;text-align:right}
 #panel.shop{width:min(760px,94vw)}
 .dockNote{color:#b4cad8;font-size:.92em}
-#panel.shop #depart{margin:0;height:auto;min-height:44px}
+#panel.shop #depart{grid-column:1/-1;justify-content:center;margin:0;height:auto;min-height:44px}
 .shop .grid{margin-bottom:0}
 .shophead,.gold,.item,.price{display:flex;align-items:center;gap:10px}
 .shophead{justify-content:space-between;margin-bottom:1em}
@@ -525,8 +525,12 @@ const goods = [
   ['down','Ventral gun','Add downward fire',7,'down'],
   ['bomb','Bomb bay','Drop explosive charges',9,'bomb'],
   ['range','Long shot','Double forward range',7,'range'],
-  ['magnet','Coin magnet','Pull in nearby coins',5,'magnet']
+  ['magnet','Coin magnet','Pull in nearby coins',5,'magnet'],
+  ['rapid','Rapid fire','Double gun fire rate',7,'rapid']
 ]
+const maxHull=50
+const baseFireFrames=16
+const blastRadius=105, fuseFrames=27
 const checkpoints = [45,90,132,174,216,264,306,348,384,420]
 const clamp=(x,min,max)=>Math.max(min,Math.min(x,max))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -550,7 +554,7 @@ class Game {
     this.stage=this.offsetX=this.offsetY=0
     this.lives=3
     this.crash=null
-    this.p={x:248,y:360,face:1,hp:100,shield:0,fire:0,bomb:0,turn:0,reverseDistance:0,bank:0}
+    this.p={x:248,y:360,face:1,hp:maxHull,shield:0,fire:0,bomb:0,turn:0,reverseDistance:0,bank:0}
     this.mods={}
     this.shop=0
     this.dockOrigin=null
@@ -562,6 +566,7 @@ class Game {
     this.message('01  /  Outer hull   →')
   }
   get time(){return this.frame/60}
+  get integrity(){return Math.round(100*this.p.hp/maxHull)}
   get path(){return route[this.stage]}
   get speed(){return this.stage===5?(this.boss?.gone?240:0):cruiseSpeed(this.stage)}
   // Center the arc on the sector boundary. The mission clock also drives it on retries.
@@ -635,14 +640,15 @@ class Game {
     else this.message('Checkpoint  /  '+this.path[1]+'  '+this.path[4])
   }
   canBuy([id,,,price]){
-    return this.state==='shop' && this.coins>=price && (id==='repair'?this.p.hp<100:!this.mods[id])
+    return this.state==='shop' && this.coins>=price && (id==='repair'?this.p.hp<maxHull:!this.mods[id])
   }
   buy(index){
     const item=goods[index]
     if(!item||!this.canBuy(item)) return false
     this.coins-=item[3]
-    if(item[0]==='repair') this.p.hp=100
+    if(item[0]==='repair') this.p.hp=maxHull
     else this.mods[item[0]]=true
+    if(item[0]==='rapid')this.p.fire=Math.ceil(this.p.fire/2)
     this.sound('buy')
     return true
   }
@@ -712,7 +718,7 @@ class Game {
       this.sound('respawn')
     }
     if(crash.age===crashFrames+rebuildFrames){
-      Object.assign(this.p,crash.target,{hp:100,shield:shieldFrames,fire:0,bomb:0,bank:0,turn:0,reverseDistance:0})
+      Object.assign(this.p,crash.target,{hp:maxHull,shield:shieldFrames,fire:0,bomb:0,bank:0,turn:0,reverseDistance:0})
       this.burst(this.p,'#97faff',20)
       this.crash=null
     }
@@ -737,8 +743,8 @@ class Game {
   }
   collect(){
     this.coins++; this.collected++; this.score+=25; this.sound('coin')
-    if(this.collected%10===0 && this.p.hp>0 && this.p.hp<100){
-      this.p.hp=Math.min(100,this.p.hp+8)
+    if(this.collected%10===0 && this.p.hp>0 && this.p.hp<maxHull){
+      this.p.hp=Math.min(maxHull,this.p.hp+maxHull*.08)
       this.burst(this.p,'#51ffc7',14)
       this.repairUntil=this.time+.8
     }
@@ -773,7 +779,7 @@ class Game {
     const t=this.time
     if(t===480){
       if(this.boss?.gone){
-        this.state='won'; this.score+=this.p.hp*50; this.sound('won')
+        this.state='won'; this.score+=this.integrity*50; this.sound('won')
       } else this.lose('Reactor overload')
       return
     }
@@ -813,7 +819,8 @@ class Game {
   }
   player({x=0,y=0,turn,fire,bomb}){
     const p=this.p,m=this.mods
-    p.fire-=step; p.bomb-=step; p.turn=Math.max(0,p.turn-step)
+    if(p.fire>0)p.fire--
+    p.bomb-=step; p.turn=Math.max(0,p.turn-step)
     const {l,r,t,b}=this.limits
     // Moving plating gently guides the ship inward without counting as player input.
     p.x=clamp(p.x,l+29,r-29);p.y=clamp(p.y,t+15,b-15)
@@ -834,7 +841,7 @@ class Game {
       this.sound('turn')
     }
     if(fire && p.fire<=0){
-      p.fire=.13
+      p.fire=m.rapid?baseFireFrames/2:baseFireFrames
       this.sound('shot')
       const shoot=(a,b,power=1,range=shotRange)=>this.shots.push({x:p.x+30*a,y:p.y+14*b,vx:890*a,vy:890*b,power,life:range/890})
       shoot(p.face,0,m.power?2:1,m.range?shotRange*2:shotRange)
@@ -889,7 +896,7 @@ class Game {
       if(kind!=='steel'){
         gate.nodes=[-1,1].map(side=>({type:'weaver',hp:3,r:28,age:0,side,flow:vertical}))
         this.enemies.push(...gate.nodes)
-        if(!s && this.gateCount===2)this.message('Shoot either Weaver to break the arc',3.2)
+        if(!s && this.gateCount===2)this.message('Break the arc   /   The survivor hunts you',3.2)
         if(!s && this.gateCount===4)this.message('Each Weaver powers one arc',3)
       }
       this.gates.push(gate)
@@ -967,9 +974,28 @@ class Game {
       e.y+=Math.sin(e.lock.angle)*480*step
     }
   }
+  pursue(e){
+    const distance=dist(e,this.p)
+    if(!e.fuse && distance>72){
+      const move=215*step/distance
+      e.x+=(this.p.x-e.x)*move
+      e.y+=(this.p.y-e.y)*move
+    }else if(!e.fuse){
+      e.fuse=fuseFrames
+      this.sound('fuse')
+    }else if(--e.fuse===0){
+      this.burst(e,'#f660ff',60)
+      this.burst(e,'#fff6bc',24)
+      this.sound('explosion')
+      if(distance<=blastRadius)this.damage(15)
+      return false
+    }
+    return true
+  }
   foes(dx,dy){
     this.enemies=this.enemies.filter(e=>{
       e.age+=step
+      if(e.pursuing)return this.pursue(e)
       if(e.type==='needle' && e.age>=1){
         this.needle(e)
         if(e.x>1340 || e.y < -60 || e.y>780)return false
@@ -993,7 +1019,12 @@ class Game {
   breakArc(emitter){
     const link=this.links.find(l=>l.nodes.includes(emitter))
     if(!link)return
-    this.links.splice(this.links.indexOf(link),1)
+    // Release the other ship from either formation, including its wall tether.
+    const gate=link.gate
+    this.gates=this.gates.filter(g=>g!==gate)
+    this.links=this.links.filter(l=>l.gate!==gate)
+    const survivor=gate.nodes.find(n=>n!==emitter && n.hp>0)
+    if(survivor)survivor.pursuing=true
     this.orbs=this.orbs.filter(o=>{
       if(!intersects(o,link,80,80))return true
       this.burst(o,'#efc5ff',8)
@@ -1163,6 +1194,9 @@ function sound(event){
     case 'dash':tone('triangle',1100,48,.38,.21);break
     case 'snap':
       tone('noise',0,0,.2,.2);tone('triangle',1600,130,.67,.26);break
+    case 'fuse':
+      for(const delay of [0,.12,.24])tone('square',540,1050,.1,.07,delay)
+      break
     case 'coin':tone('sine',1120,1640,.14,.12);break
     case 'turn':tone('triangle',133,470,.24,.14);break
     case 'crash':
@@ -1608,9 +1642,18 @@ function draw(canvas,g,shake){
   for(const e of g.enemies){
     if(e.type==='needle'){drawNeedle(c,e,g);continue}
     if(e.type==='weaver'){
-      glow(c,e.x,e.y,66,'#bb22faac')
-      sprite(c,'weaver',e.x,e.y,82,73,false,.14*Math.sin(t*3)*e.side,e.blink>t)
-      glow(c,e.x,e.y,19+6*Math.sin(t*9),'#f2b1ffab')
+      if(e.fuse){
+        const progress=1-e.fuse/fuseFrames
+        circle(c,e.x,e.y,blastRadius,'#ff27393d')
+        ring(c,e.x,e.y,blastRadius,'#ff5555',3)
+        ring(c,e.x,e.y,blastRadius*progress,'#ffe899',2)
+      }else if(e.pursuing){
+        const angle=Math.atan2(g.p.y-e.y,g.p.x-e.x)
+        for(let i=1;i<=5;i++)glow(c,e.x-i*10*Math.cos(angle),e.y-i*10*Math.sin(angle),32-i*3,'#ff47227a')
+      }
+      glow(c,e.x,e.y,66,e.pursuing?'#ff3e1fee':'#bb22faac')
+      sprite(c,'weaver',e.x,e.y,82,73,false,e.pursuing?t*5:.14*Math.sin(t*3)*e.side,e.blink>t)
+      glow(c,e.x,e.y,e.pursuing?34+8*Math.sin(t*32):19+6*Math.sin(t*9),e.pursuing?'#ff521bff':'#f2b1ffab')
       continue
     }
     const turret=e.type==='turret'
@@ -1655,9 +1698,12 @@ function draw(canvas,g,shake){
 }
 
 // Keep the full grid, including unavailable upgrades, so a purchase never shifts a row.
-function shopNeighbor(index,direction,columns,count){
+function shopNeighbor(index,direction,columns,count,launchColumn=0){
+  // Launch spans the full bottom row. Return to the column used to enter it.
+  const launch=count-1
+  if(index===launch)return direction==='up'?launch-columns+Math.min(columns-1,launchColumn):launch
   if(direction==='up' && index>=columns)return index-columns
-  if(direction==='down' && index+columns<count)return index+columns
+  if(direction==='down')return Math.min(launch,index+columns)
   if(direction==='left' && index%columns>0)return index-1
   if(direction==='right' && index%columns<columns-1 && index+1<count)return index+1
   return index
@@ -1695,6 +1741,7 @@ const paths={
   close:'<path d="M5 5l14 14m0-14L5 19"/>',
   flip:'<path d="M2 12h20M8 6l-6 6 6 6m8-12 6 6-6 6"/>',
   fire:'<circle cx="12" cy="12" r="8"/><path d="M2 12h6m8 0h6M12 2v6m0 8v6"/>',
+  rapid:'<path d="M3 6h13l5 3H8M3 12h11l5 3H6M3 18h9l5 3H5"/>',
   up:'<path d="M5 11l7-7 7 7m-14 8 7-7 7 7"/>',
   down:'<path d="M5 5l7 7 7-7m-14 8 7 7 7-7"/>',
   bomb:'<circle cx="10" cy="14" r="7"/><path d="M13 7l3-3 4 4-3 3m1-5 4-4M6 14q0-3 3-4"/>',
@@ -1831,11 +1878,11 @@ function shop(index=0){
   if(mode!=='shop')show('shop')
   const scroll=$('panel').scrollTop
   $('panel').innerHTML=heading('Supply dock','Shop 0'+game.shop+' / 03')+
-    '<div class="shophead">Integrity '+game.p.hp+'% <span class="gold"><i></i>'+game.coins+'</span></div>'+
+    '<div class="shophead">Integrity '+game.integrity+'% <span class="gold"><i></i>'+game.coins+'</span></div>'+
     '<div class="dockNote">This dock closes when you launch.</div>'+
     '<div class="grid">'+goods.map(item=>{
       const [id,name,desc,price,symbol]=item
-      const label=game.mods[id]?'Fitted':id==='repair'&&game.p.hp===100?'Full':'<i></i>'+price
+      const label=game.mods[id]?'Fitted':id==='repair'&&game.integrity===100?'Full':'<i></i>'+price
       return '<button class="item" '+(game.canBuy(item)?'':'disabled')+'>'+icon(symbol)+'<span><b>'+name+'</b><small>'+desc+'</small></span><strong class="price">'+label+'</strong></button>'
     }).join('')+menuButton('depart','Launch',true)+'</div>'
   document.querySelectorAll('.item').forEach((el,i)=>el.onclick=()=>{if(game.buy(i))shop(i)})
@@ -1864,11 +1911,11 @@ function hud(){
   const {x,y}=g.velocity
   $('headingArrow').style.transform='rotate('+Math.atan2(y,x)+'rad)'
   $('hud').style.setProperty('--shade',g.limits.t/61)
-  setText('hp',g.p.hp+'%')
+  setText('hp',g.integrity+'%')
   setText('lives',g.lives)
   $('ships').classList.toggle('last',g.lives===1)
-  $('bar').style.width=g.p.hp+'%'
-  $('bar').style.background=g.p.hp<30?'var(--red)':''
+  $('bar').style.width=g.integrity+'%'
+  $('bar').style.background=g.integrity<30?'var(--red)':''
   setText('coins',g.coins);setText('score',fmt(g.score))
   setText('sector','01  /  '+(b?.gone?'Escape':g.path[1]))
   setText('clock',timer(Math.ceil(480-g.time)))
@@ -1925,6 +1972,7 @@ function select(index){
   buttons.forEach((b,i)=>b.classList.toggle('selected',i===navIndex))
   buttons[navIndex].scrollIntoView({block:'nearest'})
 }
+let launchColumn=0
 function navigate(dir){
   if(dir==='back')return back()
   if(mode==='play')return
@@ -1935,7 +1983,9 @@ function navigate(dir){
   }else if(mode==='shop'){
     // Read the live layout so rotating a phone also changes the navigation.
     const columns=buttons[0].offsetTop===buttons[1].offsetTop?2:1
-    select(shopNeighbor(navIndex,dir,columns,buttons.length))
+    const next=shopNeighbor(navIndex,dir,columns,buttons.length,launchColumn)
+    if(next===buttons.length-1 && next!==navIndex)launchColumn=navIndex%columns
+    select(next)
   }else{
     const delta=dir==='up'||dir==='left'?-1:1
     select(navIndex<0?(delta<0?-1:0):navIndex+delta)

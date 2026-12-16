@@ -1,7 +1,10 @@
 // Keep the full grid, including unavailable upgrades, so a purchase never shifts a row.
-export function shopNeighbor(index,direction,columns,count){
+export function shopNeighbor(index,direction,columns,count,launchColumn=0){
+  // Launch spans the full bottom row. Return to the column used to enter it.
+  const launch=count-1
+  if(index===launch)return direction==='up'?launch-columns+Math.min(columns-1,launchColumn):launch
   if(direction==='up' && index>=columns)return index-columns
-  if(direction==='down' && index+columns<count)return index+columns
+  if(direction==='down')return Math.min(launch,index+columns)
   if(direction==='left' && index%columns>0)return index-1
   if(direction==='right' && index%columns<columns-1 && index+1<count)return index+1
   return index

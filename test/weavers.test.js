@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Game,route} from '../public/game.js'
+import {Game,route,fuseFrames} from '../public/game.js'
 
 // Isolate a scheduled gate, without spawning other waves over the test flight.
 function encounter(stage,gateCount){
@@ -53,18 +53,18 @@ test('crossing a live arc causes continuous contact damage and respects the resp
   assert.ok(Math.abs(safe.x-640)>70 || Math.abs(safe.y-365)>180)
   g.p.shield=1
   g.tick()
-  assert.equal(g.p.hp,100)
+  assert.equal(g.p.hp,50)
   g.tick()
-  assert.equal(g.p.hp,93)
+  assert.equal(g.p.hp,43)
   for(let i=0;i<9;i++)g.tick()
-  assert.equal(g.p.hp,90)
+  assert.equal(g.p.hp,40)
   for(let i=0;i<12;i++)g.tick({x:1})
   const hp=g.p.hp
   for(let i=0;i<12;i++)g.tick()
   assert.equal(g.p.hp,hp)
 })
 
-test('split arcs leave a moving safe gap and break independently in all headings',()=>{
+test('split arcs leave a moving gap and detach the survivor in all headings',()=>{
   for(const stage of [0,1,3]){
     const g=encounter(stage,3)
     const [a,b]=g.links
@@ -76,15 +76,40 @@ test('split arcs leave a moving safe gap and break independently in all headings
     g.p.y=(a.a.y+b.a.y)/2
     g.tick()
     assert.notEqual(a.a[axis],start)
-    assert.equal(g.p.hp,100)
+    assert.equal(g.p.hp,50)
     g.hurtEnemy(a.a,3)
+    const distance=()=>Math.hypot(b.a.x-g.p.x,b.a.y-g.p.y)
+    const before=distance()
     g.tick()
-    assert.equal(g.links.length,1)
-    assert.equal(g.links[0].a,b.a)
+    assert.equal(g.links.length,0)
+    assert.ok(b.a.pursuing && distance()<before)
     for(let i=0;i<400;i++)g.tick()
+    assert.equal(g.p.hp,35)
+    assert.equal(g.kills,1)
     assert.equal(g.enemies.length,0)
     assert.equal(g.gates.length,0)
     assert.equal(g.links.length,0)
+  }
+})
+
+test('a chasing Weaver warns before detonating and can be dodged or shot down',()=>{
+  for(const action of ['stay','dodge','shoot','shield']){
+    const g=encounter(0,1)
+    const [target,survivor]=g.gates[0].nodes
+    g.p.y=survivor.y
+    g.hurtEnemy(target,3)
+    for(let i=0;i<120 && !survivor.fuse;i++)g.tick()
+    assert.equal(survivor.fuse,fuseFrames)
+    assert.equal(g.p.hp,50)
+    if(action==='shield')g.p.shield=fuseFrames
+    if(action==='shoot')g.hurtEnemy(survivor,3)
+    for(let i=0;i<fuseFrames-1;i++)g.tick({x:action==='dodge'?-1:0})
+    assert.equal(g.p.hp,50)
+    g.tick()
+    assert.equal(g.p.hp,action==='stay'?35:50)
+    assert.equal(g.enemies.length,0)
+    assert.equal(g.kills,action==='shoot'?2:1)
+    assert.equal(g.drops.length+g.collected,g.kills)
   }
 })
 
@@ -111,7 +136,7 @@ test('a Needle locks once, gives one second of warning and dashes past a dodging
   assert.ok(e.x<x)
   assert.deepEqual(sounds,['lock','dash'])
   for(let i=0;i<160;i++)g.tick()
-  assert.equal(g.p.hp,100)
+  assert.equal(g.p.hp,50)
   assert.equal(g.enemies.length,0)
   assert.equal(g.orbs.length,0)
 })

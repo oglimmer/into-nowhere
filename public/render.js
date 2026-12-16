@@ -1,4 +1,4 @@
-import {route,crashFrames,rebuildFrames,shieldFrames} from './game.js'
+import {route,crashFrames,rebuildFrames,shieldFrames,blastRadius,fuseFrames} from './game.js'
 
 const tau=Math.PI*2
 const art={}
@@ -411,9 +411,18 @@ export function draw(canvas,g,shake){
   for(const e of g.enemies){
     if(e.type==='needle'){drawNeedle(c,e,g);continue}
     if(e.type==='weaver'){
-      glow(c,e.x,e.y,66,'#bb22faac')
-      sprite(c,'weaver',e.x,e.y,82,73,false,.14*Math.sin(t*3)*e.side,e.blink>t)
-      glow(c,e.x,e.y,19+6*Math.sin(t*9),'#f2b1ffab')
+      if(e.fuse){
+        const progress=1-e.fuse/fuseFrames
+        circle(c,e.x,e.y,blastRadius,'#ff27393d')
+        ring(c,e.x,e.y,blastRadius,'#ff5555',3)
+        ring(c,e.x,e.y,blastRadius*progress,'#ffe899',2)
+      }else if(e.pursuing){
+        const angle=Math.atan2(g.p.y-e.y,g.p.x-e.x)
+        for(let i=1;i<=5;i++)glow(c,e.x-i*10*Math.cos(angle),e.y-i*10*Math.sin(angle),32-i*3,'#ff47227a')
+      }
+      glow(c,e.x,e.y,66,e.pursuing?'#ff3e1fee':'#bb22faac')
+      sprite(c,'weaver',e.x,e.y,82,73,false,e.pursuing?t*5:.14*Math.sin(t*3)*e.side,e.blink>t)
+      glow(c,e.x,e.y,e.pursuing?34+8*Math.sin(t*32):19+6*Math.sin(t*9),e.pursuing?'#ff521bff':'#f2b1ffab')
       continue
     }
     const turret=e.type==='turret'

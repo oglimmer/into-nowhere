@@ -37,6 +37,9 @@ export function sound(event){
     case 'dash':tone('triangle',1100,48,.38,.21);break
     case 'snap':
       tone('noise',0,0,.2,.2);tone('triangle',1600,130,.67,.26);break
+    case 'fuse':
+      for(const delay of [0,.12,.24])tone('square',540,1050,.1,.07,delay)
+      break
     case 'coin':tone('sine',1120,1640,.14,.12);break
     case 'turn':tone('triangle',133,470,.24,.14);break
     case 'crash':

@@ -43,7 +43,46 @@ test('standard shots travel one quarter of the screen width from the muzzle in e
   }
 })
 
-test('manual turn and all nine store items remain functional',()=>{
+test('Rapid fire doubles the cadence of all guns and survives a checkpoint retry',()=>{
+  const g=new Game()
+  Object.assign(g.mods,{rear:true,up:true,down:true})
+  const volleys=()=>{
+    const frames=[]
+    for(let i=0;i<64;i++){
+      g.player({fire:true})
+      if(g.shots.length){
+        assert.equal(g.shots.length,4)
+        frames.push(i)
+        g.shots=[]
+      }
+    }
+    return frames
+  }
+  assert.deepEqual(volleys(),[0,16,32,48])
+  g.state='shop'
+  g.coins=7
+  assert.ok(g.buy(goods.findIndex(([id])=>id==='rapid')))
+  assert.equal(g.coins,0)
+  g.depart()
+  g.retry()
+  assert.deepEqual(volleys(),[0,8,16,24,32,40,48,56])
+})
+
+test('50 hull points fill the meter and coin repairs restore 8% without overfilling',()=>{
+  const g=new Game()
+  assert.equal(g.p.hp,50)
+  assert.equal(g.integrity,100)
+  g.damage(7)
+  assert.equal(g.integrity,86)
+  for(let i=0;i<10;i++)g.collect()
+  assert.equal(g.p.hp,47)
+  assert.equal(g.integrity,94)
+  for(let i=0;i<10;i++)g.collect()
+  assert.equal(g.p.hp,50)
+  assert.equal(g.integrity,100)
+})
+
+test('manual turn and all ten store items remain functional',()=>{
   const g=new Game()
   g.tick({x:-1,fire:true})
   assert.ok(g.p.x<248 && g.shots[0].vx>0)
@@ -57,7 +96,7 @@ test('manual turn and all nine store items remain functional',()=>{
     assert.equal(g.buy(i),true)
     assert.equal(g.buy(i),false)
   }
-  assert.equal(g.p.hp,100)
+  assert.equal(g.p.hp,50)
   assert.equal(g.coins,0)
   g.depart()
   const x=g.p.x
@@ -85,7 +124,7 @@ test('both ends of the corridor are safe and both remaining walls deal damage',(
         const max=horizontalMove?1251:705
         g.p[axis]=direction<0?min:max
         g.player({[axis]:direction})
-        assert.equal(g.p.hp,open?100:94)
+        assert.equal(g.p.hp,open?50:44)
         if(open)assert.equal(g.p[axis],direction<0?min:max)
       }
     }
@@ -133,7 +172,7 @@ test('moving walls guide a stationary ship without damage, forced turns or jumps
         g.tick()
         assert.ok(Math.hypot(g.p.x-x,g.p.y-y)<1.2)
         assert.equal(g.p.face,1)
-        assert.equal(g.p.hp,100)
+        assert.equal(g.p.hp,50)
       }
     }
   }
@@ -163,14 +202,14 @@ test('ordinary damage never blocks concurrent or consecutive hits',()=>{
   assert.equal(g.p.shield,0)
   g.p.y=76
   g.tick({y:-1})
-  assert.equal(g.p.hp,94)
+  assert.equal(g.p.hp,44)
   const shot={x:g.p.x,y:g.p.y,vx:0,vy:0}
   g.orbs=[{...shot},{...shot}]
   g.tick()
-  assert.equal(g.p.hp,70)
+  assert.equal(g.p.hp,20)
   g.orbs=[shot]
   g.tick()
-  assert.equal(g.p.hp,58)
+  assert.equal(g.p.hp,8)
   assert.equal(g.p.shield,0)
 })
 
@@ -179,9 +218,9 @@ test('contact drains integrity until separation and re-entry damages immediately
   const enemy={type:'turret',hp:4,r:29,age:0,x:g.p.x+30,y:g.p.y}
   g.enemies=[enemy]
   g.tick()
-  assert.equal(g.p.hp,93)
+  assert.equal(g.p.hp,43)
   for(let i=0;i<30;i++)g.tick()
-  assert.equal(g.p.hp,83)
+  assert.equal(g.p.hp,33)
   for(let i=0;i<10;i++)g.tick({y:1})
   const separated=g.p.hp
   for(let i=0;i<6;i++)g.tick()
@@ -212,7 +251,7 @@ test('only respawns grant protection and the third crash ends the run',()=>{
     for(let i=0;i<rebuildFrames;i++)g.tick()
     assert.equal(g.crash,null)
     assert.equal(g.time,time)
-    assert.equal(g.p.hp,100)
+    assert.equal(g.p.hp,50)
     assert.equal(g.p.shield,180)
     assert.equal(g.mods.rear,true)
     assert.equal(g.coins,12)
@@ -220,10 +259,10 @@ test('only respawns grant protection and the third crash ends the run',()=>{
       g.damage(12)
       g.tick()
     }
-    assert.equal(g.p.hp,100)
+    assert.equal(g.p.hp,50)
     assert.equal(g.p.shield,0)
     g.damage(12)
-    assert.equal(g.p.hp,88)
+    assert.equal(g.p.hp,38)
   }
   assert.equal(g.state,'lost')
   assert.equal(g.reason,'Game over')
@@ -267,7 +306,7 @@ test('one coin per enemy and no duplicate rewards on checkpoint retry',()=>{
   for(let i=0;i<crashFrames;i++)g.tick()
   assert.equal(g.state,'lost')
   g.retry()
-  assert.equal(g.p.hp,100)
+  assert.equal(g.p.hp,50)
   assert.equal(g.coins,coins)
   assert.equal(g.mods.power,true)
   assert.equal(g.kills,1)
@@ -370,33 +409,55 @@ function pilot(g){
     if(debris)c.y=p.y<135?1:p.y>580?-1:Math.sign(p.y-debris.y)
     return c
   }
+  if(!b){
+    // Aim for nearby targets and coins, then steer around approaching hazards.
+    const vertical=g.path[3], [block,other]=g.blocks
+    const coin=g.drops.find(d=>Math.hypot(d.x-p.x,d.y-p.y)<165)
+    let tx=coin?.x??570,ty=coin?.y??e?.y??360
+    if(block && Math.abs(vertical?block.y-p.y:block.x-p.x)<225){
+      if(vertical)tx=(block.w+other.x)/2
+      else ty=(block.h+other.y)/2
+    }
+    const hazards=g.orbs.map(o=>({...o,w:40,h:30}))
+    for(const enemy of g.enemies){
+      let vx=-g.velocity.x,vy=-g.velocity.y
+      if(enemy.lock){
+        vx=480*Math.cos(enemy.lock.angle)
+        vy=480*Math.sin(enemy.lock.angle)
+      }else if(enemy.velocity){
+        vx=vertical?0:-enemy.velocity
+        vy=-vertical*enemy.velocity*.78
+      }
+      const size=enemy.pursuing?115:enemy.r+32
+      hazards.push({x:enemy.x,y:enemy.y,vx,vy,w:size,h:size})
+    }
+    for(const r of [...g.blocks,...g.links]){
+      hazards.push({x:r.x+r.w/2,y:r.y+r.h/2,vx:-g.velocity.x,vy:-g.velocity.y,w:r.w/2+45,h:r.h/2+35})
+    }
+    // Compare the nine stick directions over the next third of a second.
+    let best=Infinity
+    for(const x of [-1,0,1])for(const y of [-1,0,1]){
+      const speed=(g.mods.speed?460:350)/Math.max(1,Math.hypot(x,y))
+      let cost=Math.abs(p.x+30*x-tx)+Math.abs(p.y+30*y-ty)
+      for(const dt of [.1,.2,.3]){
+        const px=p.x+speed*x*dt,py=p.y+speed*y*dt
+        if(px<105||px>1175||py<110||py>620)cost+=1000
+        for(const h of hazards){
+          const gap=Math.max(Math.abs(px-h.x-dt*h.vx)-h.w,Math.abs(py-h.y-dt*h.vy)-h.h)
+          if(gap<12)cost+=(12-gap)*8
+        }
+      }
+      if(cost<best){best=cost;c.x=x;c.y=y}
+    }
+    return c
+  }
   if(e){
     c.y=move(e.y-p.y)
   }
   const danger=g.orbs.find(o=>Math.abs(o.x-p.x)<135&&Math.abs(o.y-p.y)<41)
   if(danger)c.y=p.y<140?1:p.y>588?-1:Math.sign(p.y-danger.y)
   if(b?.beam&&Math.abs(p.y-b.beam.y)<55)c.y=p.y<360?1:-1
-  const [block,other]=g.blocks
-  if(g.path[3]){
-    // Sweep across the shaft, leaving room to dodge incoming fire.
-    c.y=move(360+Math.sin(g.time*1.6)*100-p.y)
-    if(!block||Math.abs(block.y+28-p.y)>245)c.x=move(640+Math.cos(g.time*1.9)*260-p.x)
-    else if(Math.abs(block.y+28-p.y)<230)c.x=move((block.w+other.x)/2-p.x)
-    else c.x=move(620-p.x)
-    const close=g.orbs.find(o=>Math.abs(o.x-p.x)<60&&Math.abs(o.y-p.y)<65)
-    if(close)c.y=p.y<135?1:p.y>580?-1:Math.sign(p.y-close.y)
-    const near=g.enemies.find(e=>Math.abs(e.x-p.x)<90 && Math.abs(e.y-p.y)<80)
-    if(near)c.x=Math.sign(p.x-near.x)
-    return c
-  }
-  if(block&&Math.abs(block.x+28-p.x)<155) c.y=move((block.h+other.y)/2-p.y)
-  c.x=move((b?b.x-b.side*310:620)-p.x)
-  const coin=g.drops.find(d=>Math.abs(d.x-p.x)<145&&Math.abs(d.y-p.y)<120)
-  if(!b && coin && !g.blocks.some(r=>Math.abs(r.x+28-p.x)<200) &&
-     !g.orbs.some(o=>Math.abs(o.x-p.x)<140&&Math.abs(o.y-p.y)<60))c.y=move(coin.y-p.y)
-  // Give an approaching shot priority over collecting a coin or lining up a shot.
-  const incoming=g.orbs.find(o=>Math.abs(o.x-p.x)<90 && Math.abs(o.y-p.y)<52 && (o.x-p.x)*o.vx<0)
-  if(!b && incoming)c.y=p.y<100?1:p.y>625?-1:Math.sign(p.y-incoming.y)
+  c.x=move(b.x-b.side*310-p.x)
   return c
 }
 
@@ -436,12 +497,13 @@ test('complete all 28,800 frames including three shops and three boss phases',ct
       docks.push(g.shop)
       g.tick({fire:true})
       assert.equal(g.time,time)
-      for(const i of [0,8,7,3,2,4,5,1,6])g.buy(i)
+      for(const i of [0,9,8,7,3,2,4,5,1,6])g.buy(i)
       g.depart()
     }
   }
   assert.deepEqual([...directions],['0 right','1 up','2 right','3 down','4 right','5 right'])
   assert.deepEqual(docks,[1,2,3])
+  assert.ok(g.mods.rapid)
   assert.deepEqual([...phases],[0,1,2])
   assert.equal(g.state,'won')
   assert.equal(g.time,480)

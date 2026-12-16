@@ -56,7 +56,7 @@ p{color:#c5d2dd;line-height:1.5;margin:1.1em 0}
 .line b{font:600 14px Mono,monospace;text-align:right}
 #panel.shop{width:min(760px,94vw)}
 .dockNote{color:#b4cad8;font-size:.92em}
-#panel.shop #depart{margin:0;height:auto;min-height:44px}
+#panel.shop #depart{grid-column:1/-1;justify-content:center;margin:0;height:auto;min-height:44px}
 .shop .grid{margin-bottom:0}
 .shophead,.gold,.item,.price{display:flex;align-items:center;gap:10px}
 .shophead{justify-content:space-between;margin-bottom:1em}

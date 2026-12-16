@@ -15,17 +15,19 @@ Open **Into Nowhere.html** in a modern browser for offline play. The game includ
 
 Fly 10 pixels in the opposite direction to turn automatically. Small corrections and vertical movement preserve your aim. Shots travel one quarter of the playfield width (320 pixels). Long Shot doubles forward range to 640 pixels.
 
+Hold fire for 3.75 volleys per second. Rapid Fire costs 7 coins and doubles the rate of all fitted guns to 7.5 volleys per second. Bombs keep their own cooldown.
+
 Switch on auto-fire in Settings for one-handed play. Landscape gives the largest playfield on a phone. Click or tap the page to unlock sound if the browser blocks audio during controller play.
 
 ## Level 01
 
 Eight minutes of flight take you through the outer hull, up the riser, right through the foundry, down the shaft and right into the inner sanctum. Supply docks scroll into view at 1:30, 3:36 and 5:48. Fly into the glowing center of a ring marked SHOP to stop the clock and trade. You can also fly past. Each dock closes after one visit, even if you retry the checkpoint.
 
-Every kill drops one coin. Fly over it before it scrolls away. Coins start moving toward you only within 5 pixels of pickup contact. Buy the Coin Magnet for 5 coins to extend that reach to 50 pixels. Every ten coins collected restore up to eight integrity points without spending them.
+Every kill drops one coin. Fly over it before it scrolls away. Coins start moving toward you only within 5 pixels of pickup contact. Buy the Coin Magnet for 5 coins to extend that reach to 50 pixels. Every ten coins collected restore up to four hull points (8% integrity) without spending them.
 
 Both ends of each straight corridor are open. Only the top and bottom walls remain during horizontal flight, and only the left and right walls remain during vertical flight. The ship stays on screen at open edges without taking damage. Cyan chevrons mark the next exit as the camera rounds each bend. You can steer and shoot throughout the turn.
 
-You start with three lives, including your current ship. Walls cost 6 integrity on impact, enemies and gates cost 7, and each hostile shot costs 12. Continued contact drains 20 integrity per second until you break away. Ordinary hits give no protection.
+You start with three lives, including your current ship. A full hull has 50 points. Walls cost 6 points on impact, enemies and gates cost 7, and each hostile shot costs 12. Continued contact drains 20 points per second until you break away. Ordinary hits give no protection.
 
 At zero integrity the ship breaks apart. The mission clock pauses while your next ship materializes nearby with full integrity, your coins and upgrades, and a three-second shield. The outer ring shows how much shield time remains. After the third crash, retry from the latest checkpoint with three lives and the loadout saved there. Checkpoints last for the current run. Settings and high score persist when the browser permits local storage.
 
@@ -37,7 +39,9 @@ The first Needle appears about ten seconds into the outer hull. When it stops, a
 
 At 0:21, a pair of Weavers enters with a moving electric arc between them. Fly around either end or hit one ship with three standard shots. The arc absorbs shots aimed at its middle and drains integrity on contact. Breaking it clears nearby enemy fire and leaves a coin at the destroyed ship.
 
-At 0:47, the Weavers switch to two separate arcs running to the walls. Follow the moving gap or destroy the Weaver on the side you want to open. Watch for both formations in the vertical shafts, where the gaps move left and right.
+At 0:47, the Weavers switch to two separate arcs running to the walls. Follow the moving gap or destroy either Weaver. Watch for both formations in the vertical shafts, where the gaps move left and right.
+
+In both formations, the surviving Weaver breaks free and chases you. When it stops, you have 0.45 seconds to get outside the red circle or shoot it down. The blast costs 15 hull points (30% integrity). A Weaver that self-destructs drops no coin.
 
 ## Development
 

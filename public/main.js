@@ -17,6 +17,7 @@ const paths={
   close:'<path d="M5 5l14 14m0-14L5 19"/>',
   flip:'<path d="M2 12h20M8 6l-6 6 6 6m8-12 6 6-6 6"/>',
   fire:'<circle cx="12" cy="12" r="8"/><path d="M2 12h6m8 0h6M12 2v6m0 8v6"/>',
+  rapid:'<path d="M3 6h13l5 3H8M3 12h11l5 3H6M3 18h9l5 3H5"/>',
   up:'<path d="M5 11l7-7 7 7m-14 8 7-7 7 7"/>',
   down:'<path d="M5 5l7 7 7-7m-14 8 7 7 7-7"/>',
   bomb:'<circle cx="10" cy="14" r="7"/><path d="M13 7l3-3 4 4-3 3m1-5 4-4M6 14q0-3 3-4"/>',
@@ -153,11 +154,11 @@ function shop(index=0){
   if(mode!=='shop')show('shop')
   const scroll=$('panel').scrollTop
   $('panel').innerHTML=heading('Supply dock','Shop 0'+game.shop+' / 03')+
-    '<div class="shophead">Integrity '+game.p.hp+'% <span class="gold"><i></i>'+game.coins+'</span></div>'+
+    '<div class="shophead">Integrity '+game.integrity+'% <span class="gold"><i></i>'+game.coins+'</span></div>'+
     '<div class="dockNote">This dock closes when you launch.</div>'+
     '<div class="grid">'+goods.map(item=>{
       const [id,name,desc,price,symbol]=item
-      const label=game.mods[id]?'Fitted':id==='repair'&&game.p.hp===100?'Full':'<i></i>'+price
+      const label=game.mods[id]?'Fitted':id==='repair'&&game.integrity===100?'Full':'<i></i>'+price
       return '<button class="item" '+(game.canBuy(item)?'':'disabled')+'>'+icon(symbol)+'<span><b>'+name+'</b><small>'+desc+'</small></span><strong class="price">'+label+'</strong></button>'
     }).join('')+menuButton('depart','Launch',true)+'</div>'
   document.querySelectorAll('.item').forEach((el,i)=>el.onclick=()=>{if(game.buy(i))shop(i)})
@@ -186,11 +187,11 @@ function hud(){
   const {x,y}=g.velocity
   $('headingArrow').style.transform='rotate('+Math.atan2(y,x)+'rad)'
   $('hud').style.setProperty('--shade',g.limits.t/61)
-  setText('hp',g.p.hp+'%')
+  setText('hp',g.integrity+'%')
   setText('lives',g.lives)
   $('ships').classList.toggle('last',g.lives===1)
-  $('bar').style.width=g.p.hp+'%'
-  $('bar').style.background=g.p.hp<30?'var(--red)':''
+  $('bar').style.width=g.integrity+'%'
+  $('bar').style.background=g.integrity<30?'var(--red)':''
   setText('coins',g.coins);setText('score',fmt(g.score))
   setText('sector','01  /  '+(b?.gone?'Escape':g.path[1]))
   setText('clock',timer(Math.ceil(480-g.time)))
@@ -247,6 +248,7 @@ function select(index){
   buttons.forEach((b,i)=>b.classList.toggle('selected',i===navIndex))
   buttons[navIndex].scrollIntoView({block:'nearest'})
 }
+let launchColumn=0
 function navigate(dir){
   if(dir==='back')return back()
   if(mode==='play')return
@@ -257,7 +259,9 @@ function navigate(dir){
   }else if(mode==='shop'){
     // Read the live layout so rotating a phone also changes the navigation.
     const columns=buttons[0].offsetTop===buttons[1].offsetTop?2:1
-    select(shopNeighbor(navIndex,dir,columns,buttons.length))
+    const next=shopNeighbor(navIndex,dir,columns,buttons.length,launchColumn)
+    if(next===buttons.length-1 && next!==navIndex)launchColumn=navIndex%columns
+    select(next)
   }else{
     const delta=dir==='up'||dir==='left'?-1:1
     select(navIndex<0?(delta<0?-1:0):navIndex+delta)
