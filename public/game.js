@@ -9,16 +9,16 @@ export const route = [
 ]
 export const shops = [90,216,348]
 export const goods = [
-  ['repair','Hull repair','Restore full integrity',3,'plus'],
-  ['speed','Afterburner','Move 30% faster',7,'speed'],
-  ['rear','Rear gun','Fire in both directions',11,'flip'],
-  ['power','Heavy rounds','Double forward damage',15,'fire'],
-  ['up','Dorsal gun','Add upward fire',7,'up'],
-  ['down','Ventral gun','Add downward fire',7,'down'],
-  ['bomb','Bomb bay','Drop explosive charges',9,'bomb'],
-  ['range','Long shot','Double forward range',7,'range'],
-  ['magnet','Coin magnet','Pull in nearby coins',5,'magnet'],
-  ['rapid','Rapid fire','Double gun fire rate',7,'rapid']
+  ['repair','Hull repair','Restore full integrity',6,'plus'],
+  ['speed','Afterburner','Move 30% faster',14,'speed'],
+  ['rear','Rear gun','Fire in both directions',22,'flip'],
+  ['power','Heavy rounds','Double forward damage',30,'fire'],
+  ['up','Dorsal gun','Add upward fire',14,'up'],
+  ['down','Ventral gun','Add downward fire',14,'down'],
+  ['bomb','Bomb bay','Drop explosive charges',18,'bomb'],
+  ['range','Long shot','Double forward range',14,'range'],
+  ['magnet','Coin magnet','Pull in nearby coins',10,'magnet'],
+  ['rapid','Rapid fire','Double gun fire rate',14,'rapid']
 ]
 const maxHull=50
 const baseFireFrames=16

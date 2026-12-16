@@ -60,7 +60,7 @@ test('Rapid fire doubles the cadence of all guns and survives a checkpoint retry
   }
   assert.deepEqual(volleys(),[0,16,32,48])
   g.state='shop'
-  g.coins=7
+  g.coins=14
   assert.ok(g.buy(goods.findIndex(([id])=>id==='rapid')))
   assert.equal(g.coins,0)
   g.depart()
@@ -334,7 +334,7 @@ test('the magnet extends a tiny pull just beyond contact to a limited local radi
   g.moveCoins(0,0)
   assert.ok(g.drops[0].y<g.p.y+27)
   assert.equal(g.drops[1].y,g.p.y+28)
-  g.coins=5
+  g.coins=10
   g.state='shop'
   assert.equal(g.buy(goods.findIndex(([id])=>id==='magnet')),true)
   assert.equal(g.coins,0)
@@ -508,7 +508,7 @@ test('complete all 28,800 frames including three shops and three boss phases',ct
   }
   assert.deepEqual([...directions],['0 right','1 up','2 right','3 down','4 right','5 right'])
   assert.deepEqual(docks,[1,2,3])
-  assert.ok(g.mods.rapid)
+  assert.ok(g.mods.magnet)
   assert.deepEqual([...phases],[0,1,2])
   assert.equal(g.state,'won')
   assert.equal(g.time,480)

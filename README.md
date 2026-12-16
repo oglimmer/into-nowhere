@@ -15,7 +15,7 @@ Open **Into Nowhere.html** in a modern browser for offline play. The game includ
 
 Fly 10 pixels in the opposite direction to turn automatically. Small corrections and vertical movement preserve your aim. Shots travel one quarter of the playfield width (320 pixels). Long Shot doubles forward range to 640 pixels.
 
-Hold fire for 3.75 volleys per second. Rapid Fire costs 7 coins and doubles the rate of all fitted guns to 7.5 volleys per second. Bombs keep their own cooldown.
+Hold fire for 3.75 volleys per second. Rapid Fire costs 14 coins and doubles the rate of all fitted guns to 7.5 volleys per second. Bombs keep their own cooldown.
 
 Switch on auto-fire in Settings for one-handed play. Landscape gives the largest playfield on a phone. Click or tap the page to unlock sound if the browser blocks audio during controller play.
 
@@ -23,7 +23,7 @@ Switch on auto-fire in Settings for one-handed play. Landscape gives the largest
 
 Eight minutes of flight take you through the outer hull, up the riser, right through the foundry, down the shaft and right into the inner sanctum. Supply docks scroll into view at 1:30, 3:36 and 5:48. Fly into the glowing center of a ring marked SHOP to stop the clock and trade. You can also fly past. Each dock closes after one visit, even if you retry the checkpoint.
 
-Every kill drops one coin. Fly over it before it scrolls away. Coins start moving toward you only within 5 pixels of pickup contact. Buy the Coin Magnet for 5 coins to extend that reach to 50 pixels. Every ten coins collected restore up to four hull points (8% integrity) without spending them.
+Every kill drops one coin. Fly over it before it scrolls away. Coins start moving toward you only within 5 pixels of pickup contact. Buy the Coin Magnet for 10 coins to extend that reach to 50 pixels. Every ten coins collected restore up to four hull points (8% integrity) without spending them.
 
 Both ends of each straight corridor are open. Only the top and bottom walls remain during horizontal flight, and only the left and right walls remain during vertical flight. The ship stays on screen at open edges without taking damage. Cyan chevrons mark the next exit as the camera rounds each bend. You can steer and shoot throughout the turn.
 
