@@ -366,10 +366,10 @@ function animate(now){
     }
     draw($('world'),game,prefs.shake)
     hud()
-    music(!!game.boss)
     if(game.state==='shop')shop()
     else if(game.state!=='play')end()
   }else acc=0
+  music(mode==='play'&&game.state==='play')
   requestAnimationFrame(animate)
 }
 updateAudio()

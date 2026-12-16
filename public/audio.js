@@ -1,4 +1,4 @@
-let ctx,master,noise,nextBeat=0,beat=0
+let ctx,master,noise
 export const mix={muted:false,music:true,effects:true}
 export function enableAudio(){
   if(!window.AudioContext)return
@@ -57,17 +57,10 @@ export function sound(event){
     default:tone('sine',440,735,.12,.17)
   }
 }
-export function music(boss){
-  if(!ctx||mix.muted||!mix.music||ctx.currentTime<nextBeat)return
-  nextBeat=ctx.currentTime+(boss?.119:.159)
-  const base=[55,55,51.91,46.25,55,55,61.74,58.27][Math.floor(beat/16)%8]
-  if(beat%16===0){
-    tone('triangle',base,base*.994,3.8,.26)
-    tone('sine',base*3,base*2.99,3,.1)
-  }
-  if(beat%4===0) tone('sine',112,32,.34,.5)
-  if(beat%8===4)tone('noise',0,0,.23,.06)
-  if(beat%2===0)tone('triangle',base*[2,2,4,3,2,4,6,3][beat/2%8],base*2,.24,.13)
-  if(beat%4===3)tone('noise',0,0,.045,.04)
-  beat++
+let track
+export function music(on){
+  if(!ctx)return
+  if(!track){track=new Audio('audio/music.m4a');track.loop=true;track.volume=.42}
+  if(on&&!mix.muted&&mix.music){if(track.paused)track.play().catch(()=>{})}
+  else if(!track.paused)track.pause()
 }
